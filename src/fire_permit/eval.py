@@ -9,13 +9,13 @@ from __future__ import annotations
 from collections import Counter
 from collections.abc import Sequence
 from dataclasses import dataclass, field
-from datetime import datetime
+from datetime import date, datetime
 from enum import StrEnum
 from pathlib import Path
 from typing import Literal, Self
 
 import yaml
-from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
+from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator, model_validator
 
 from fire_permit.models import Decision, Verdict
 
@@ -107,6 +107,12 @@ class Price(_Strict):
     currency: str = "USD"
     source: str | None = None
     checked: str | None = None
+
+    @field_validator("checked", mode="before")
+    @classmethod
+    def _date_to_str(cls, value: object) -> object:
+        # YAML читает `checked: 2026-12-03` без кавычек как дату.
+        return value.isoformat() if isinstance(value, date) else value
 
 
 def load_prices(path: Path | str | None) -> dict[str, Price]:

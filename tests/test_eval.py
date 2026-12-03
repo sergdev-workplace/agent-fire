@@ -118,7 +118,21 @@ def test_prices(tmp_path: Path) -> None:
     path.write_text("models:\n  m1: {input_per_1m: -1, output_per_1m: 4}\n", encoding="utf-8")
     with pytest.raises(EvalError):
         load_prices(path)
-    assert load_prices(REPO_ROOT / "data/eval/prices.yaml") == {}
+
+
+def test_prices_date_without_quotes(tmp_path: Path) -> None:
+    """YAML читает `checked: 2026-12-03` как дату — так и написано в шаблоне файла цен."""
+    path = tmp_path / "prices.yaml"
+    path.write_text(
+        "models:\n  m1: {input_per_1m: 1, output_per_1m: 4, checked: 2026-12-03}\n",
+        encoding="utf-8",
+    )
+    assert load_prices(path)["m1"].checked == "2026-12-03"
+
+
+def test_repo_prices_load() -> None:
+    prices = load_prices(REPO_ROOT / "data/eval/prices.yaml")
+    assert all(p.source and p.checked for p in prices.values())
 
 
 # --- оценка кейса --------------------------------------------------------------------------
