@@ -19,7 +19,7 @@ from fire_permit.journal import (
 )
 from fire_permit.llm import LLMError
 from fire_permit.pipeline import Agent
-from fire_permit.prompts import load_prompt, sha256
+from fire_permit.prompts import DEFAULT_PROMPT, load_prompt, sha256
 from fire_permit.settings import Settings
 
 from factories import ALL_RULES, REGULATION
@@ -41,7 +41,7 @@ def test_record_contains_everything_for_a_dispute() -> None:
     rec = record_from_outcome(out, "run1")
     assert rec.request.text == TEXT_8 and rec.request.sha256 == sha256(TEXT_8)
     assert rec.model_requested == "fake-model"
-    assert rec.prompt_version == "extract_v1" and rec.prompt_sha256
+    assert rec.prompt_version == DEFAULT_PROMPT and rec.prompt_sha256
     assert rec.regulation_version == REGULATION.version and rec.regulation_sha256
     assert [a.error is None for a in rec.attempts] == [False, True]
     assert rec.attempts[0].raw_text == "мусор"
@@ -166,7 +166,7 @@ def test_format_record_is_readable() -> None:
     for fragment in (
         "Заявка 8 — ЭСКАЛИРОВАТЬ",
         "fake-model-2026-01",
-        "extract_v1",
+        DEFAULT_PROMPT,
         "Попытки обращения к модели: 2",
         "ответ: мусор",
         "Код поправил факты модели",

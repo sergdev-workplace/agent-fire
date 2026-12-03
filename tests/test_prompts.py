@@ -7,6 +7,7 @@ import pytest
 from fire_permit.logic.model_output import parse_facts
 from fire_permit.prompts import (
     CLOSE_TAG,
+    DEFAULT_PROMPT,
     OPEN_TAG,
     PromptError,
     build_messages,
@@ -21,7 +22,7 @@ WORK = date(2026, 10, 15)
 def test_default_prompt_renders_date_and_schema() -> None:
     prompt = load_prompt()
     system = prompt.render_system(WORK)
-    assert prompt.version == "extract_v1"
+    assert prompt.version == DEFAULT_PROMPT
     assert "15.10.2026" in system
     assert "{{" not in system
     assert '"injection_suspected"' in system
