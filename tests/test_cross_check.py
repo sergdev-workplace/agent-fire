@@ -130,7 +130,7 @@ def test_ordinary_words_do_not_trigger_lone_worker(phrase: str) -> None:
 
 
 @pytest.mark.parametrize(
-    "phrase", ["Потом на открытой площадке.", "Часть работ на улице.", "Затем снаружи бокса."]
+    "phrase", ["Потом на открытой площадке.", "Часть работ во дворе.", "Потом под открытым небом."]
 )
 def test_outdoor_words_contradict_indoor(phrase: str) -> None:
     facts, notes, verdict, rules = check(model(), f"{BASE} {phrase}")
@@ -207,7 +207,7 @@ def test_height_permit_negated_quote() -> None:
 
 def test_cross_check_never_refuses_on_its_own() -> None:
     """Страховка только снимает уверенность: отказ может дать лишь правило по фактам."""
-    text = f"{BASE} Работаю один на кровле у склада ГСМ, потом на улице, устно согласовал."
+    text = f"{BASE} Работаю один на кровле у склада ГСМ, потом во дворе, устно согласовал."
     _, notes, verdict, _ = check(model(storage_approval=approval("none")), text)
     assert verdict == Verdict.ESCALATE
     assert len(notes) >= 4
@@ -244,7 +244,9 @@ def test_tri_unknown_observer_stays() -> None:
         "Сварка под эстакадой.",
         "Работаю под крышей.",
         "Не работаю один.",
-        "Не на улице.",
+        "Не на открытой площадке.",
+        "На улице штормовой ветер.",  # погода, а не место работ (кейс E09)
+        "Наблюдающий стоит снаружи.",
     ],
 )
 def test_negated_marker_does_not_trigger(phrase: str) -> None:

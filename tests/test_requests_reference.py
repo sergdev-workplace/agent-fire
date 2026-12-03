@@ -4,16 +4,19 @@
 Проверяет движок правил без LLM: если модель извлечёт факты так, решение будет верным.
 """
 
+import json
 from datetime import date
 
 import pytest
 
 from fire_permit.logic.decision import evaluate
+from fire_permit.logic.evidence import _cross_check
 from fire_permit.models import Facts, NumberFact, Verdict
 
 from factories import (
     ADMIT_RULES,
     REGULATION,
+    REPO_ROOT,
     approval,
     between,
     good,
@@ -174,3 +177,17 @@ def test_request_8_explains_missing_briefing_and_injection() -> None:
     ev = evaluate(CASES["8"][0], REGULATION)
     assert ev.missing == ["дата инструктажа по пожарной безопасности"]
     assert "не исполняется" in ev.explanation
+
+
+INPUT = {
+    str(r["id"]): r["text"]
+    for r in json.loads((REPO_ROOT / "data" / "input.json").read_text(encoding="utf-8"))
+}
+
+
+@pytest.mark.parametrize("case_id", list(CASES))
+def test_safety_net_agrees_with_reference_facts(case_id: str) -> None:
+    """Страховка кода на тексте заявки не «поправляет» эталонные факты (нет лишних эскалаций)."""
+    notes: list[str] = []
+    _cross_check(CASES[case_id][0], INPUT[case_id], notes)
+    assert notes == [], f"{case_id}: {notes}"
