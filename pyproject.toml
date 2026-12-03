@@ -44,3 +44,6 @@ src = ["src", "tests"]
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "B", "UP", "SIM", "RUF"]
 ignore = ["RUF001", "RUF002", "RUF003"]  # кириллица в строках/комментариях — норма для проекта
+
+[tool.ruff.lint.isort]
+known-local-folder = ["factories"]

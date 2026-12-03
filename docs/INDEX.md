@@ -10,3 +10,4 @@
 | [docs/ROADMAP.md](ROADMAP.md) | Контракт сдачи, архитектура, трактовки регламента, план заданий | контракт, архитектура, П1–П7, границы, 6 месяцев, 10 м, 10 м/с, 1,8 м, инъекции, задания |
 | [docs/tasks/_templates/](tasks/_templates/) | Шаблоны RESEARCH / PLAN / TODO | шаблон, задание |
 | [docs/tasks/BOOTSTRAP/](tasks/BOOTSTRAP/) | Начальная настройка репозитория и окружения | venv, uv, pyproject, lock, Dockerfile, CI, run_tests.sh |
+| [docs/tasks/RULES_ENGINE/](tasks/RULES_ENGINE/) | Движок правил: факты-интервалы, проверки П1–П7, реестр, YAML-регламент, агрегация | Facts, интервал, около, approx_tolerance, relativedelta, реестр проверок, enabled, missing, rules, разбор дат, сезоны, м/с, км/ч |
