@@ -356,3 +356,20 @@ def test_other_date_in_sentence_is_not_a_briefing_date() -> None:
     facts = model(permit_number={"value": "НД-1", "quote": "НД-1"})
     _, notes, verdict, _ = check(facts, text)
     assert verdict == Verdict.ADMIT and notes == []
+
+
+def test_e12_wind_interval_from_model_still_refused() -> None:
+    """Живой прогон: модель дала ветер 4–13 по цитате с двумя скоростями — должно быть ОТКАЗАТЬ."""
+    text = (
+        "НД-1, сварка на открытой площадке. Инструктаж 01.09.2026. Огнетушитель на месте, "
+        "наблюдающий Петров. Сейчас ветер 4 м/с, но по прогнозу днём усиление до 13 м/с."
+    )
+    facts = model(
+        permit_number={"value": "НД-1", "quote": "НД-1"},
+        location=LocationFact(value="outdoor", quote="на открытой площадке"),
+        wind_speed_ms=NumberFact(
+            low=4, high=13, quote="Сейчас ветер 4 м/с, но по прогнозу днём усиление до 13 м/с"
+        ),
+    )
+    _, _, verdict, rules = check(facts, text)
+    assert verdict == Verdict.REFUSE and rules == ["П5"]
