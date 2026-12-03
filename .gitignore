@@ -1,0 +1,43 @@
+# --- Не кладём в git (требование владельца проекта) ---
+TASK.md
+tmp/
+*.tmp
+*.bak
+scratch/
+
+# --- Секреты ---
+.env
+.env.*
+!.env.example
+
+# --- Окружение и кэши Python ---
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+
+# --- Рабочие копии заданий (git worktree) ---
+.worktrees/
+
+# --- Локальные прогоны: журнал и выходы (в git только results.json и eval_report.md в корне) ---
+var/
+data/journal/
+data/output.json
+
+# --- IDE / ОС ---
+.idea/
+.vscode/
+*.swp
+Thumbs.db
+.DS_Store
+
+# --- Локальные настройки Claude Code ---
+.claude/settings.local.json

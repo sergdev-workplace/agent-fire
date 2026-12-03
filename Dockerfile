@@ -1,0 +1,27 @@
+FROM python:3.12-slim
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PIP_NO_CACHE_DIR=1 \
+    PIP_DISABLE_PIP_VERSION_CHECK=1
+
+WORKDIR /app
+
+# Зависимости отдельным слоем — пересобираются только при изменении lock-файлов.
+COPY requirements.txt requirements-dev.txt ./
+RUN pip install -r requirements-dev.txt
+
+COPY pyproject.toml README.md run_tests.sh ./
+COPY src ./src
+COPY tests ./tests
+COPY config ./config
+COPY prompts ./prompts
+COPY data/eval ./data/eval
+RUN pip install --no-deps . && chmod +x run_tests.sh
+
+VOLUME ["/data"]
+
+# Контракт: читает /data/input.json, пишет /data/output.json и журнал в /data/journal/.
+# Команда `run` появится в задании CLI_DOCKER (docs/ROADMAP.md).
+ENTRYPOINT ["python", "-m", "fire_permit"]
+CMD ["run", "--input", "/data/input.json", "--output", "/data/output.json", "--journal", "/data/journal"]

@@ -1,0 +1,17 @@
+.git
+.venv
+venv
+.worktrees
+tmp
+var
+data/journal
+.env
+.env.*
+!.env.example
+TASK.md
+**/__pycache__
+.pytest_cache
+.ruff_cache
+.mypy_cache
+.idea
+.vscode
