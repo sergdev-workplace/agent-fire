@@ -11,6 +11,7 @@ import pytest
 
 from fire_permit.eval import load_cases, score_case
 from fire_permit.logic.decision import evaluate
+from fire_permit.logic.evidence import _cross_check
 from fire_permit.models import Facts, NumberFact
 
 from factories import REGULATION, REPO_ROOT, approval, between, good, location, num, on, permit, tri
@@ -73,3 +74,16 @@ def test_edge_case_on_reference_facts(case_id: str) -> None:
     got = evaluate(FACTS[case_id], REGULATION).to_decision(case_id)
     score = score_case(case.expected, got)
     assert score.passed, f"{case_id}: {score.kind} {score.detail} — {got.explanation}"
+
+
+# --- страховка кода не спорит с эталоном -------------------------------------------------
+# Эталонные факты выше подаются в правила напрямую, минуя страховку (logic/evidence.py).
+# Здесь — та же страховка на тексте кейса: если она «поправляет» верные факты, это её лишнее
+# срабатывание (лишняя эскалация на живой модели), а не ошибка кейса.
+
+
+@pytest.mark.parametrize("case_id", sorted(FACTS))
+def test_safety_net_agrees_with_reference_facts(case_id: str) -> None:
+    notes: list[str] = []
+    _cross_check(FACTS[case_id], CASES[case_id].request_text, notes)
+    assert notes == [], f"{case_id}: {notes}"
