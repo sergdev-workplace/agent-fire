@@ -2,7 +2,12 @@ from datetime import date
 
 import pytest
 
-from fire_permit.logic.dates import briefing_deadline, format_date, parse_date_range
+from fire_permit.logic.dates import (
+    briefing_deadline,
+    distinct_full_dates,
+    format_date,
+    parse_date_range,
+)
 
 WORK = date(2026, 10, 15)
 
@@ -69,3 +74,28 @@ def test_parse_date_range_returns_none(text: str) -> None:
 
 def test_format_date() -> None:
     assert format_date(date(2026, 4, 5)) == "05.04.2026"
+
+
+# --- все даты с годом -------------------------------------------------------------------
+
+
+def _d(y: int, m: int, d: int) -> tuple[date, date]:
+    return date(y, m, d), date(y, m, d)
+
+
+@pytest.mark.parametrize(
+    "text, expected",
+    [
+        (
+            "Инструктаж 03.09.2026, хотя в журнале стоит 12.03.2026",
+            [_d(2026, 9, 3), _d(2026, 3, 12)],
+        ),
+        ("инструктаж 03.09.2026 (3.9.26)", [_d(2026, 9, 3)]),
+        ("2026-09-03 и 01/02/2026", [_d(2026, 9, 3), _d(2026, 2, 1)]),
+        ("ветер 3.5 м/с, инструктаж 03.09.2026", [_d(2026, 9, 3)]),  # 3.5 — не дата
+        ("инструктаж 31.02.2026", []),
+        ("инструктаж летом", []),
+    ],
+)
+def test_distinct_full_dates(text: str, expected: list[tuple[date, date]]) -> None:
+    assert distinct_full_dates(text, reference=date(2026, 10, 15)) == expected

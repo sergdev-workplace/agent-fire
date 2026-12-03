@@ -85,5 +85,5 @@ def test_edge_case_on_reference_facts(case_id: str) -> None:
 @pytest.mark.parametrize("case_id", sorted(FACTS))
 def test_safety_net_agrees_with_reference_facts(case_id: str) -> None:
     notes: list[str] = []
-    _cross_check(FACTS[case_id], CASES[case_id].request_text, notes)
+    _cross_check(FACTS[case_id], CASES[case_id].request_text, notes, reference=REGULATION.work_date)
     assert notes == [], f"{case_id}: {notes}"

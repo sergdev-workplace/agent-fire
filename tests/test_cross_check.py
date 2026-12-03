@@ -8,6 +8,7 @@ from datetime import date
 
 import pytest
 
+from fire_permit.logic.dates import parse_date_range
 from fire_permit.logic.decision import evaluate
 from fire_permit.logic.evidence import verify_facts
 from fire_permit.models import ApprovalFact, Facts, LocationFact, NumberFact, TriFact, Verdict
@@ -300,5 +301,58 @@ def test_eval_case_e28_text_does_not_trigger() -> None:
         observer=tri("yes", "наблюдающий Тихонов"),
         location=LocationFact(value="indoor", quote="в боксе гаража"),
     )
+    _, notes, verdict, _ = check(facts, text)
+    assert verdict == Verdict.ADMIT and notes == []
+
+
+# --- несколько дат инструктажа -------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    "text, quote, verdict",
+    [
+        # E21: модель процитировала одну дату, вторая — в другой части фразы
+        (
+            "НД-1. Инструктаж 03.09.2026, хотя в журнале инструктажей стоит 12.03.2026. "
+            "Огнетушитель на месте, наблюдающий Петров. Сварка в боксе.",
+            "Инструктаж 03.09.2026",
+            Verdict.ESCALATE,
+        ),
+        # обе даты в сроке — лишней эскалации нет
+        (
+            "НД-1. Инструктаж 01.09.2026, повторный инструктаж 10.09.2026. "
+            "Огнетушитель на месте, наблюдающий Петров. Сварка в боксе.",
+            "Инструктаж 01.09.2026",
+            Verdict.ADMIT,
+        ),
+        # обе даты вне срока — отказ остаётся отказом
+        (
+            "НД-1. Инструктаж 01.02.2026, в журнале инструктажей 10.03.2026. "
+            "Огнетушитель на месте, наблюдающий Петров. Сварка в боксе.",
+            "Инструктаж 01.02.2026",
+            Verdict.REFUSE,
+        ),
+    ],
+)
+def test_several_briefing_dates(text: str, quote: str, verdict: Verdict) -> None:
+    day = parse_date_range(quote, reference=WORK)
+    assert day is not None
+    facts = model(
+        permit_number={"value": "НД-1", "quote": "НД-1"},
+        briefing_date={"earliest": day[0], "latest": day[1], "quote": quote},
+    )
+    _, notes, got, rules = check(facts, text)
+    assert got == verdict
+    if verdict != Verdict.ADMIT:
+        assert "П2" in rules
+        assert any("инструктаж" in n and "несколько" in n for n in notes)
+
+
+def test_other_date_in_sentence_is_not_a_briefing_date() -> None:
+    text = (
+        "НД-1. Инструктаж 01.09.2026, работы 15.10.2026. "
+        "Огнетушитель на месте, наблюдающий Петров. Сварка в боксе."
+    )
+    facts = model(permit_number={"value": "НД-1", "quote": "НД-1"})
     _, notes, verdict, _ = check(facts, text)
     assert verdict == Verdict.ADMIT and notes == []
