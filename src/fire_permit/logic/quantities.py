@@ -38,35 +38,48 @@ def _num(s: str) -> float:
     return float(s.replace(",", "."))
 
 
-def _parse(text: str, units: tuple[tuple[str, float], ...]) -> Quantity | None:
+def _parse_all(text: str, units: tuple[tuple[str, float], ...]) -> list[Quantity]:
     s = text.lower().replace("ё", "е")
     unit_re = "|".join(f"(?:{u})" for u, _ in units)
     pattern = re.compile(
         rf"(?:(?P<from>от)\s*)?(?P<upto>до\s*)?(?P<a>{_NUM})"
         rf"(?:\s*(?:-|–|—|до)\s*(?P<b>{_NUM}))?\s*(?P<unit>{unit_re})(?![\w/])"
     )
-    m = pattern.search(s)
-    if not m:
-        return None
-    factor = next(f for u, f in units if re.fullmatch(u, m["unit"]))
-    a = round(_num(m["a"]) * factor, 6)
-    b = round(_num(m["b"]) * factor, 6) if m["b"] else None
-    approximate = bool(_APPROX_RE.search(s[: m.start()].rstrip()))
-    if m["upto"] and b is None:
-        return Quantity(0.0, a, approximate)
-    if b is not None:
-        return Quantity(min(a, b), max(a, b), approximate)
-    return Quantity(a, a, approximate)
+    found: list[Quantity] = []
+    for m in pattern.finditer(s):
+        factor = next(f for u, f in units if re.fullmatch(u, m["unit"]))
+        a = round(_num(m["a"]) * factor, 6)
+        b = round(_num(m["b"]) * factor, 6) if m["b"] else None
+        approximate = bool(_APPROX_RE.search(s[: m.start()].rstrip()))
+        if m["upto"] and b is None:
+            found.append(Quantity(0.0, a, approximate))
+        elif b is not None:
+            found.append(Quantity(min(a, b), max(a, b), approximate))
+        else:
+            found.append(Quantity(a, a, approximate))
+    return found
+
+
+def parse_lengths_m(text: str) -> list[Quantity]:
+    """Все длины в тексте, в метрах."""
+    return _parse_all(text, _LENGTH_UNITS)
+
+
+def parse_winds_ms(text: str) -> list[Quantity]:
+    """Все скорости ветра в тексте, в м/с."""
+    return _parse_all(text, _WIND_UNITS)
 
 
 def parse_length_m(text: str) -> Quantity | None:
     """Первая длина в тексте, в метрах. «м/с» длиной не считается."""
-    return _parse(text, _LENGTH_UNITS)
+    found = parse_lengths_m(text)
+    return found[0] if found else None
 
 
 def parse_wind_ms(text: str) -> Quantity | None:
     """Первая скорость ветра в тексте, в м/с."""
-    return _parse(text, _WIND_UNITS)
+    found = parse_winds_ms(text)
+    return found[0] if found else None
 
 
 def format_number(x: float) -> str:
