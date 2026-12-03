@@ -31,9 +31,9 @@ where = ["src"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["src"]
-addopts = "-ra"
+addopts = "-ra -m 'not llm'"
 markers = [
-    "llm: тесты, которым нужен живой LLM API (по умолчанию пропускаются без LLM_API_KEY)",
+    "llm: тесты с живым LLM API — только явно: pytest -m llm (нужны LLM_* в окружении или .env)",
 ]
 
 [tool.ruff]
