@@ -22,7 +22,7 @@ class Settings:
     max_retries: int = 2  # повторы SDK при сетевых ошибках, 429, 5xx
     schema_retries: int = 1  # повторы, если модель ответила невалидным JSON/схемой
     max_request_chars: int = 4000  # длиннее — без вызова модели, на человека
-    max_output_tokens: int = 1500
+    max_output_tokens: int = 4000  # с запасом для моделей с рассуждениями
 
     @classmethod
     def from_env(cls, env: Mapping[str, str] | None = None) -> Settings:
@@ -40,7 +40,7 @@ class Settings:
             max_retries=_number(env, "LLM_MAX_RETRIES", 2, int, minimum=0),
             schema_retries=_number(env, "LLM_SCHEMA_RETRIES", 1, int, minimum=0),
             max_request_chars=_number(env, "MAX_REQUEST_CHARS", 4000, int, minimum=1),
-            max_output_tokens=_number(env, "LLM_MAX_OUTPUT_TOKENS", 1500, int, minimum=100),
+            max_output_tokens=_number(env, "LLM_MAX_OUTPUT_TOKENS", 4000, int, minimum=100),
         )
 
 

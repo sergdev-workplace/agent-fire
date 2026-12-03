@@ -27,7 +27,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import date
 
-from fire_permit.logic.dates import format_date, parse_date_range
+from fire_permit.logic.dates import DateRange, distinct_full_dates, format_date, parse_date_range
 from fire_permit.logic.quantities import Quantity, parse_lengths_m, parse_winds_ms
 from fire_permit.models import (
     ApprovalFact,
@@ -137,6 +137,14 @@ def _check_date(fact: DateFact, text: str, reference: date, notes: list[str]) ->
         notes.append("дата инструктажа: нет подтверждающей цитаты — считается неизвестной")
         return DateFact(quote=fact.quote)
     quote = fact.quote or ""
+    several = distinct_full_dates(quote, reference=reference)
+    if len(several) > 1:
+        span = _span(several)
+        notes.append(
+            f"дата инструктажа: в цитате «{quote}» несколько разных дат — "
+            f"берётся весь промежуток {format_date(span[0])}–{format_date(span[1])}"
+        )
+        return DateFact(earliest=span[0], latest=span[1], quote=fact.quote)
     parsed = parse_date_range(quote, reference=reference)
     if parsed is not None:
         if parsed != (fact.earliest, fact.latest):
@@ -152,6 +160,10 @@ def _check_date(fact: DateFact, text: str, reference: date, notes: list[str]) ->
         )
         return DateFact(quote=fact.quote)
     return fact
+
+
+def _span(dates: list[DateRange]) -> DateRange:
+    return min(d[0] for d in dates), max(d[1] for d in dates)
 
 
 def _check_tri(
@@ -228,7 +240,7 @@ def verify_facts(facts: Facts, text: str, *, reference: date) -> Verified:
     for name in cls.model_fields.keys() - explicit.keys():  # новое поле без явной перепроверки
         explicit[name] = _check_unwired(name, getattr(facts, name), text, notes)
     verified = facts.model_copy(update=explicit)
-    verified = _cross_check(verified, text, notes)
+    verified = _cross_check(verified, text, notes, reference=reference)
     verified = _drop_absent_quotes(verified, text)
     # model_copy не валидирует — прогоняем через схему, чтобы гарантировать инварианты
     return Verified(cls.model_validate(verified.model_dump()), notes)
@@ -344,8 +356,38 @@ def _sentence(text: str, m: re.Match[str]) -> str:
     return text[start:end].strip()
 
 
-def _cross_check(facts: Facts, text: str, notes: list[str]) -> Facts:
+# Части фразы для дат: точка внутри «03.09.2026» — не граница.
+_DATE_CLAUSE_BREAK = re.compile(r"[,;:!?()\n]|\.(?!\d)|\s[—–-]\s")
+_BRIEFING_RE = re.compile(r"\bинструктаж\w*", re.IGNORECASE)
+
+
+def _briefing_dates(text: str, reference: date) -> list[DateRange]:
+    """Разные даты с годом в тех частях фраз, где сказано об инструктаже."""
+    found: list[DateRange] = []
+    for clause in _DATE_CLAUSE_BREAK.split(text):
+        if _BRIEFING_RE.search(clause):
+            for d in distinct_full_dates(clause, reference=reference):
+                if d not in found:
+                    found.append(d)
+    return found
+
+
+def _cross_check(facts: Facts, text: str, notes: list[str], *, reference: date) -> Facts:
     update: dict[str, object] = {}
+
+    briefing = facts.briefing_date
+    if briefing.known and briefing.earliest is not None and briefing.latest is not None:
+        dates = _briefing_dates(text, reference)
+        span = _span([*dates, (briefing.earliest, briefing.latest)])
+        if len(dates) > 1 and span != (briefing.earliest, briefing.latest):
+            notes.append(
+                "страховка: в заявке несколько разных дат инструктажа "
+                f"({', '.join(format_date(d[0]) for d in dates)}) — "
+                f"берётся весь промежуток {format_date(span[0])}–{format_date(span[1])}"
+            )
+            update["briefing_date"] = DateFact(
+                earliest=span[0], latest=span[1], quote=briefing.quote
+            )
 
     if (
         not facts.storage_distance_m.known

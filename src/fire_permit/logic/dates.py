@@ -135,3 +135,21 @@ def parse_date_range(text: str, *, reference: date) -> DateRange | None:
         return _latest_not_after(reference, _season_builder(_SEASON_WORDS[m[2]], m[1]))
 
     return None
+
+
+# Только даты с годом: «3.5» в «ветер 3.5 м/с» — не дата.
+_FULL_DATE_RE = re.compile(r"\b\d{4}-\d{1,2}-\d{1,2}\b|\b\d{1,2}[./]\d{1,2}[./](?:\d{4}|\d{2})\b")
+
+
+def distinct_full_dates(text: str, *, reference: date) -> list[DateRange]:
+    """Все разные даты с годом (дд.мм.гггг, дд/мм/гг, гггг-мм-дд) по порядку появления.
+
+    Несуществующие даты пропускаются. Нужна, чтобы заметить противоречие («инструктаж 03.09.2026,
+    хотя в журнале 12.03.2026»): `parse_date_range` берёт только первую дату.
+    """
+    found: list[DateRange] = []
+    for m in _FULL_DATE_RE.finditer(text):
+        parsed = parse_date_range(m[0], reference=reference)
+        if parsed is not None and parsed not in found:
+            found.append(parsed)
+    return found
