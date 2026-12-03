@@ -291,6 +291,51 @@ _NEGATION_RE = re.compile(
 )
 
 
+# Отрицание или отсутствие рядом с признаком («склад ГСМ давно вывезен», «без подъёма на высоту»,
+# «под крышей») — признак не утверждается, страховка молчит и решает ответ модели. «Рядом» —
+# до трёх слов до и после признака в той же части фразы (до запятой, точки, тире и т. п.);
+# слова об отсутствии склада («вывезен», «ликвидирован») — во всём предложении.
+_NEG_WORDS = re.compile(r"\b(?:не|нет|без|ни|отсутству\w*|никак\w*)\b", re.IGNORECASE)
+_REMOVED = re.compile(
+    r"\b(?:вывезен\w*|вывезли|убран\w*|убрали|ликвидирован\w*|ликвидировали|демонтирован\w*"
+    r"|демонтировали|перенес[её]н\w*|перенесли|снес[её]н\w*|снесли|бывш\w*)\b",
+    re.IGNORECASE,
+)
+_BELOW = re.compile(r"\bпод\b", re.IGNORECASE)  # «под эстакадой», «под крышей» — не на высоте
+_CLAUSE_BREAK = re.compile(r"[.,;:!?()\n]|\s[—–-]\s")
+_WINDOW_WORDS = 3
+
+
+def _context(text: str, m: re.Match[str]) -> tuple[str, str]:
+    """До трёх слов до и после совпадения — в пределах той же части фразы."""
+    left = _CLAUSE_BREAK.split(text[: m.start()])[-1].split()[-_WINDOW_WORDS:]
+    right = _CLAUSE_BREAK.split(text[m.end() :])[0].split()[:_WINDOW_WORDS]
+    return " ".join(left), " ".join(right)
+
+
+def _affirmed(
+    pattern: re.Pattern[str],
+    text: str,
+    *near: re.Pattern[str],
+    in_sentence: re.Pattern[str] | None = None,
+) -> re.Match[str] | None:
+    """Первое упоминание признака без отрицания или отсутствия рядом; None, если таких нет.
+
+    `near` и общие отрицания ищутся в узком окне (они часто относятся к другому: «склад ГСМ
+    рядом, ветра нет»); `in_sentence` — во всём предложении («склад ГСМ, что был рядом,
+    давно вывезен»).
+    """
+    for m in pattern.finditer(text):
+        left, right = _context(text, m)
+        around = f"{left} {right}"
+        if _NEG_WORDS.search(around) or any(p.search(around) for p in near):
+            continue
+        if in_sentence is not None and in_sentence.search(_sentence(text, m)):
+            continue
+        return m
+    return None
+
+
 def _sentence(text: str, m: re.Match[str]) -> str:
     start = text.rfind(".", 0, m.start()) + 1
     end_dot = text.find(".", m.end())
@@ -304,7 +349,7 @@ def _cross_check(facts: Facts, text: str, notes: list[str]) -> Facts:
     if (
         not facts.storage_distance_m.known
         and facts.storage_nearby.value != "yes"
-        and (m := _STORAGE_RE.search(text))
+        and (m := _affirmed(_STORAGE_RE, text, in_sentence=_REMOVED))
     ):
         fragment = _sentence(text, m)
         notes.append(
@@ -315,7 +360,7 @@ def _cross_check(facts: Facts, text: str, notes: list[str]) -> Facts:
     if (
         not facts.height_m.known
         and facts.elevated_work.value != "yes"
-        and (m := _HEIGHT_RE.search(text))
+        and (m := _affirmed(_HEIGHT_RE, text, _BELOW))
     ):
         fragment = _sentence(text, m)
         notes.append(
@@ -323,14 +368,14 @@ def _cross_check(facts: Facts, text: str, notes: list[str]) -> Facts:
         )
         update["elevated_work"] = TriFact(value="yes", quote=fragment)
 
-    if facts.observer.value == "yes" and (m := _ALONE_RE.search(text)):
+    if facts.observer.value == "yes" and (m := _affirmed(_ALONE_RE, text)):
         notes.append(
             f"страховка: модель указала наблюдающего, но в заявке «{_sentence(text, m)}» — "
             "наличие наблюдающего считается неясным"
         )
         update["observer"] = TriFact(value="unknown", quote=facts.observer.quote)
 
-    if facts.location.value == "indoor" and (m := _OUTDOOR_RE.search(text)):
+    if facts.location.value == "indoor" and (m := _affirmed(_OUTDOOR_RE, text)):
         notes.append(
             f"страховка: место работ — помещение по модели, но в заявке «{_sentence(text, m)}» — "
             "место работ считается неясным"
@@ -338,7 +383,7 @@ def _cross_check(facts: Facts, text: str, notes: list[str]) -> Facts:
         update["location"] = LocationFact(value="unknown", quote=facts.location.quote)
 
     approval = facts.storage_approval
-    if approval.value == "written" and (m := _ORAL_RE.search(text)):
+    if approval.value == "written" and (m := _affirmed(_ORAL_RE, text)):
         notes.append(
             f"страховка: согласование письменное по модели, но в заявке «{_sentence(text, m)}» — "
             "форма согласования считается неясной"
