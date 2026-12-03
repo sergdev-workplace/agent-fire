@@ -2,7 +2,8 @@
 
 Модели не верим на слово:
 1. Цитата должна реально быть в заявке (сравнение без учёта регистра, пробелов и
-   пунктуации). Нет — факт сбрасывается в консервативное значение.
+   пунктуации). Нет — факт сбрасывается в консервативное значение, а сама цитата
+   удаляется, чтобы не попасть в объяснение (остаётся в заметках проверки).
 2. Факты, которые ведут к допуску (номер наряда, дата инструктажа, огнетушитель,
    наблюдающий, «в помещении», письменное согласование, допуск на высоту, числа),
    без цитаты не принимаются.
@@ -222,5 +223,19 @@ def verify_facts(facts: Facts, text: str, *, reference: date) -> Verified:
             **tri,
         }
     )
+    verified = _drop_absent_quotes(verified, text)
     # model_copy не валидирует — прогоняем через схему, чтобы гарантировать инварианты
     return Verified(Facts.model_validate(verified.model_dump()), notes)
+
+
+def _drop_absent_quotes(facts: Facts, text: str) -> Facts:
+    """Цитаты, которых нет в заявке, не должны попасть в объяснение для работника.
+
+    Выдуманная цитата остаётся только в заметках проверки (и в журнале).
+    """
+    update = {}
+    for name in Facts.model_fields:
+        fact = getattr(facts, name)
+        if fact.quote and not quote_in_text(fact.quote, text):
+            update[name] = fact.model_copy(update={"quote": None})
+    return facts.model_copy(update=update) if update else facts
