@@ -13,7 +13,7 @@ def test_settings_from_env_defaults() -> None:
     assert (s.base_url, s.model, s.timeout_s, s.schema_retries) == (
         BASE["LLM_BASE_URL"],
         "m",
-        30.0,
+        90.0,  # модели с рассуждениями отвечают до минуты (DeepSeek V4 Pro: p95 51 с)
         1,
     )
     # Модели с рассуждениями (DeepSeek V4 Pro) тратят 1500–2800 токенов: при лимите 1500

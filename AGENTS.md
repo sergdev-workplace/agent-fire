@@ -78,7 +78,7 @@ python -m venv .venv
 
 | Что | Команда |
 |---|---|
-| Тесты | `$PY -m pytest -q` (или `./run_tests.sh` в Git Bash / Linux) |
+| Тесты | `$PY -m pytest -q` (или `RUN_TESTS_LOCAL=1 ./run_tests.sh`; без переменной при наличии Docker скрипт гоняет тесты в контейнере) |
 | Тесты с живой моделью | `$PY -m pytest -m llm` |
 | Линт / формат | `$PY -m ruff check .` · `$PY -m ruff format .` |
 | Запуск по файлу | `$PY -m fire_permit run --input data/input.json --output tmp/output.json --journal tmp/journal` |

@@ -23,4 +23,6 @@
 | [docs/tasks/EVAL_RUN/](tasks/EVAL_RUN/) | Живой прогон eval на DeepSeek, results.json, цены, цифры в README | eval_report.md, results.json, DeepSeek, deepseek-v4-flash, deepseek-v4-pro, 9router, prices.yaml, цены, рассуждения, таймаут, стабильность, повторные прогоны |
 | [docs/tasks/EVAL_FIXES/](tasks/EVAL_FIXES/) | Исправления по первому живому eval: противоречивые даты инструктажа, лимит токенов ответа | E21, две даты, промежуток, distinct_full_dates, _briefing_dates, LLM_MAX_OUTPUT_TOKENS, 4000, finish_reason length, рассуждения, DeepSeek V4 Pro |
 | [docs/tasks/WIND_MAX/](tasks/WIND_MAX/) | Несколько скоростей ветра в цитате — берётся наибольшая | ветер, прогноз, порывы, E12, _strongest, several, _check_number, П5 |
+| [docs/DETAILS.md](DETAILS.md) | Подробности к README: коды выхода, набор eval, живые прогоны и находки, поля журнала, ограничения подробнее | README, подробности, коды выхода, eval, E21, E12, журнал, ограничения, run_tests.sh |
+| [docs/tasks/SUBMIT_CHECK/](tasks/SUBMIT_CHECK/) | Сверка с заданием по пунктам перед сдачей | контракт, Dockerfile, data/input.json, test_docker_layout, README 1–2 страницы, таймаут 90, run_tests.sh, Docker не проверен |
 | [docs/tasks/README/](tasks/README/) | Итоговый README: разделы по ТЗ, проверка утверждений по коду | README, ограничения, 500 заявок, стоимость, инъекции, сбои |
