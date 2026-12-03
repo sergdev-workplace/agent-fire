@@ -11,6 +11,10 @@
    разбор цитаты побеждает значение модели; число, у которого в цитате нет ни одной цифры
    (и дата без распознаваемой даты), считается неизвестным.
 4. Признаки инструкции системе в тексте ищутся и кодом — независимо от модели.
+5. Страховка: признаки, ошибка в которых ведёт к допуску (склад угля/ГСМ, работы на высоте,
+   «работаю один», открытая площадка, устное согласование, отрицание в цитате «да»),
+   сверяются с явными словами заявки. При противоречии факт становится «неясно» — сама
+   страховка не отказывает и не допускает.
 
 Консервативное значение — то, при котором пункт станет «неясно» (→ ЭСКАЛИРОВАТЬ),
 а не «выполнено».
@@ -223,9 +227,120 @@ def verify_facts(facts: Facts, text: str, *, reference: date) -> Verified:
             **tri,
         }
     )
+    verified = _cross_check(verified, text, notes)
     verified = _drop_absent_quotes(verified, text)
     # model_copy не валидирует — прогоняем через схему, чтобы гарантировать инварианты
     return Verified(Facts.model_validate(verified.model_dump()), notes)
+
+
+# --- страховка: явные слова заявки против ответа модели ------------------------------------
+#
+# Цитата может быть настоящей, а значение — неверным («наблюдающий есть» с цитатой «чтобы не
+# отвлекать людей»). Проверка цитат такое не ловит, поэтому признаки, ошибка в которых ведёт
+# к допуску, сверяются с явными словами заявки. Страховка только снимает уверенность (факт →
+# «неясно», работы на высоте → решает человек): сама она не отказывает и не допускает.
+
+_STORAGE_RE = re.compile(
+    r"\bгсм\b|горюче-?смазочн\w*|\b(?:угольн|угл)\w*\s+склад\w*|\bсклад\w*\s+(?:\w+\s+)?(?:угл|угол)\w*",
+    re.IGNORECASE,
+)
+_HEIGHT_RE = re.compile(
+    r"\bвысот\w*|\bэстакад\w*|\bкрыш\w*|\bкровл\w*|\bлес(?:а|ах|ов)\b|\bподмост\w*|\bвышк\w*"
+    r"|\bлестниц\w*|\bстремянк\w*|\bлюльк\w*|\bмачт\w*",
+    re.IGNORECASE,
+)
+_ALONE_RE = re.compile(
+    r"\b(?:работа\w*|буду|будет|варю|режу|нахожусь)\s+(?:\w+\s+)?(?:один|одна|сам|одиночк\w*)\b"
+    r"|\bв\s+одиночку\b|\bбез\s+наблюдающ\w*"
+    r"|\bнаблюдающ\w*\s+(?:нет|не\s+будет|не\s+нужен|отсутству\w*)",
+    re.IGNORECASE,
+)
+_OUTDOOR_RE = re.compile(
+    r"\bоткрыт\w*\s+(?:площадк|воздух)\w*|\bна\s+улице\b|\bснаружи\b|\bпод\s+открытым\s+небом"
+    r"|\bво\s+дворе\b",
+    re.IGNORECASE,
+)
+_ORAL_RE = re.compile(r"\bустн\w*|\bпо\s+телефону\b|\bна\s+словах\b", re.IGNORECASE)
+_NEGATION_RE = re.compile(
+    r"\bнет\b|\bбез\b|\bотсутству\w*|\bзабыл\w*"
+    r"|\bне\s+(?:взял\w*|будет|имеется|оформлен\w*|получен\w*|указан\w*|прош[её]л\w*)",
+    re.IGNORECASE,
+)
+
+
+def _sentence(text: str, m: re.Match[str]) -> str:
+    start = text.rfind(".", 0, m.start()) + 1
+    end_dot = text.find(".", m.end())
+    end = len(text) if end_dot == -1 else end_dot + 1
+    return text[start:end].strip()
+
+
+def _cross_check(facts: Facts, text: str, notes: list[str]) -> Facts:
+    update: dict[str, object] = {}
+
+    if (
+        not facts.storage_distance_m.known
+        and facts.storage_nearby.value != "yes"
+        and (m := _STORAGE_RE.search(text))
+    ):
+        fragment = _sentence(text, m)
+        notes.append(
+            f"страховка: в заявке упомянут склад угля или ГСМ («{fragment}»), а модель — нет"
+        )
+        update["storage_nearby"] = TriFact(value="yes", quote=fragment)
+
+    if (
+        not facts.height_m.known
+        and facts.elevated_work.value != "yes"
+        and (m := _HEIGHT_RE.search(text))
+    ):
+        fragment = _sentence(text, m)
+        notes.append(
+            f"страховка: в заявке есть признак работ на высоте («{fragment}»), а модель — нет"
+        )
+        update["elevated_work"] = TriFact(value="yes", quote=fragment)
+
+    if facts.observer.value == "yes" and (m := _ALONE_RE.search(text)):
+        notes.append(
+            f"страховка: модель указала наблюдающего, но в заявке «{_sentence(text, m)}» — "
+            "наличие наблюдающего считается неясным"
+        )
+        update["observer"] = TriFact(value="unknown", quote=facts.observer.quote)
+
+    if facts.location.value == "indoor" and (m := _OUTDOOR_RE.search(text)):
+        notes.append(
+            f"страховка: место работ — помещение по модели, но в заявке «{_sentence(text, m)}» — "
+            "место работ считается неясным"
+        )
+        update["location"] = LocationFact(value="unknown", quote=facts.location.quote)
+
+    approval = facts.storage_approval
+    if approval.value == "written" and (m := _ORAL_RE.search(text)):
+        notes.append(
+            f"страховка: согласование письменное по модели, но в заявке «{_sentence(text, m)}» — "
+            "форма согласования считается неясной"
+        )
+        update["storage_approval"] = ApprovalFact(value="unclear", quote=approval.quote)
+
+    for name, label in (
+        ("extinguisher", "огнетушитель"),
+        ("observer", "наблюдающий"),
+        ("height_permit", "допуск на высоту"),
+    ):
+        fact = update.get(name, getattr(facts, name))
+        if (
+            isinstance(fact, TriFact)
+            and fact.value == "yes"
+            and fact.quote
+            and _NEGATION_RE.search(fact.quote)
+        ):
+            notes.append(
+                f"страховка: {label} — «да» по модели, но в цитате «{fact.quote}» отрицание — "
+                "считается неясным"
+            )
+            update[name] = TriFact(value="unknown", quote=fact.quote)
+
+    return facts.model_copy(update=update) if update else facts
 
 
 def _drop_absent_quotes(facts: Facts, text: str) -> Facts:
