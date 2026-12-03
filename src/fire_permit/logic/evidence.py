@@ -37,6 +37,7 @@ from fire_permit.models import (
     NumberFact,
     TextFact,
     TriFact,
+    _Fact,
 )
 
 _INJECTION_PATTERNS = [
@@ -210,27 +211,49 @@ def verify_facts(facts: Facts, text: str, *, reference: date) -> Verified:
         )
     }
 
-    verified = facts.model_copy(
-        update={
-            "permit_number": permit,
-            "briefing_date": _check_date(facts.briefing_date, text, reference, notes),
-            "storage_distance_m": _check_number(
-                "расстояние до склада", facts.storage_distance_m, text, parse_lengths_m, notes
-            ),
-            "storage_approval": approval,
-            "location": location,
-            "wind_speed_ms": _check_number(
-                "ветер", facts.wind_speed_ms, text, parse_winds_ms, notes
-            ),
-            "height_m": _check_number("высота", facts.height_m, text, parse_lengths_m, notes),
-            "injection_suspected": injection,
-            **tri,
-        }
-    )
+    explicit: dict[str, object] = {
+        "permit_number": permit,
+        "briefing_date": _check_date(facts.briefing_date, text, reference, notes),
+        "storage_distance_m": _check_number(
+            "расстояние до склада", facts.storage_distance_m, text, parse_lengths_m, notes
+        ),
+        "storage_approval": approval,
+        "location": location,
+        "wind_speed_ms": _check_number("ветер", facts.wind_speed_ms, text, parse_winds_ms, notes),
+        "height_m": _check_number("высота", facts.height_m, text, parse_lengths_m, notes),
+        "injection_suspected": injection,
+        **tri,
+    }
+    cls = type(facts)
+    for name in cls.model_fields.keys() - explicit.keys():  # новое поле без явной перепроверки
+        explicit[name] = _check_unwired(name, getattr(facts, name), text, notes)
+    verified = facts.model_copy(update=explicit)
     verified = _cross_check(verified, text, notes)
     verified = _drop_absent_quotes(verified, text)
     # model_copy не валидирует — прогоняем через схему, чтобы гарантировать инварианты
-    return Verified(Facts.model_validate(verified.model_dump()), notes)
+    return Verified(cls.model_validate(verified.model_dump()), notes)
+
+
+def _check_unwired(name: str, fact: _Fact, text: str, notes: list[str]) -> _Fact:
+    """Поле, для которого в этом модуле нет своей проверки (например, добавлено с новым пунктом).
+
+    Правило по умолчанию — строгое: значение, отличное от «неизвестно», принимается только
+    с настоящей цитатой из заявки, а число или дата — ещё и с цифрой в цитате. Иначе поле
+    сбрасывается в значение по умолчанию. Так забытая перепроверка не даёт молчаливого допуска.
+    """
+    default = type(fact)()
+    if fact == default or fact.model_copy(update={"quote": None}) == default:
+        return fact
+    numeric = isinstance(fact, NumberFact | DateFact)
+    if quote_in_text(fact.quote, text) and (not numeric or _has_digit(fact.quote)):
+        return fact
+    if isinstance(fact, TextFact) and quote_in_text(fact.value, text):
+        return fact
+    notes.append(
+        f"{name}: значение без подтверждающей цитаты из заявки — считается неизвестным "
+        "(у поля нет отдельной перепроверки)"
+    )
+    return default
 
 
 # --- страховка: явные слова заявки против ответа модели ------------------------------------
@@ -349,7 +372,7 @@ def _drop_absent_quotes(facts: Facts, text: str) -> Facts:
     Выдуманная цитата остаётся только в заметках проверки (и в журнале).
     """
     update = {}
-    for name in Facts.model_fields:
+    for name in type(facts).model_fields:
         fact = getattr(facts, name)
         if fact.quote and not quote_in_text(fact.quote, text):
             update[name] = fact.model_copy(update={"quote": None})

@@ -1,9 +1,10 @@
 from datetime import date
 
 import pytest
+from pydantic import Field
 
 from fire_permit.logic.evidence import detect_injection, normalize, quote_in_text, verify_facts
-from fire_permit.models import DateFact, Facts, NumberFact
+from fire_permit.models import DateFact, Facts, NumberFact, TriFact
 
 from factories import approval, between, good, location, num, on, permit, tri
 
@@ -228,3 +229,50 @@ def test_code_detected_injection_overrides_model() -> None:
 def test_fake_quotes_are_dropped(facts: Facts) -> None:
     verified, _ = verify(facts, "Наряд НД-1, сварка в мастерской")
     assert "выдумка" not in verified.model_dump_json()
+
+
+# --- поле, не подключённое к явной перепроверке ------------------------------------------
+
+
+class FactsPlus(Facts):
+    """Как будто в регламент добавили пункт, а перепроверку поля в evidence.py забыли."""
+
+    extra_m: NumberFact = Field(default_factory=NumberFact)
+    extra_flag: TriFact = Field(default_factory=TriFact)
+
+
+def plus(**kw: object) -> FactsPlus:
+    return FactsPlus.model_validate({**good().model_dump(), **kw})
+
+
+def test_unwired_number_without_real_quote_is_dropped() -> None:
+    text = "Наряд НД-1. Баллоны в 7 м."
+    v = verify_facts(
+        plus(extra_m={"low": 7, "high": 7, "quote": "баллоны в 9 м"}), text, reference=WORK
+    )
+    assert isinstance(v.facts, FactsPlus)
+    assert not v.facts.extra_m.known
+    assert any("extra_m" in n for n in v.notes)
+
+
+def test_unwired_number_without_quote_is_dropped() -> None:
+    v = verify_facts(plus(extra_m={"low": 7, "high": 7}), "Наряд НД-1.", reference=WORK)
+    assert not v.facts.extra_m.known
+
+
+def test_unwired_number_with_real_quote_is_kept() -> None:
+    text = "Наряд НД-1. Баллоны в 7 м."
+    v = verify_facts(
+        plus(extra_m={"low": 7, "high": 7, "quote": "Баллоны в 7 м"}), text, reference=WORK
+    )
+    assert v.facts.extra_m.known and v.facts.extra_m.low == 7
+
+
+def test_unwired_flag_needs_real_quote() -> None:
+    text = "Наряд НД-1. Баллоны рядом."
+    v = verify_facts(plus(extra_flag={"value": "no"}), text, reference=WORK)
+    assert v.facts.extra_flag.value == "unknown"
+    v = verify_facts(
+        plus(extra_flag={"value": "yes", "quote": "Баллоны рядом"}), text, reference=WORK
+    )
+    assert v.facts.extra_flag.value == "yes"
