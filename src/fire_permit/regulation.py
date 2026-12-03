@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import os
 from pathlib import Path
 
 import yaml
@@ -10,6 +9,7 @@ from pydantic import ValidationError
 
 from fire_permit.logic.rules import CHECKS
 from fire_permit.models import Regulation
+from fire_permit.paths import ResourceNotFoundError, find_resource
 
 ENV_VAR = "REGULATION_PATH"
 _RELATIVE = Path("config") / "regulation.yaml"
@@ -21,17 +21,10 @@ class RegulationError(ValueError):
 
 def default_regulation_path() -> Path:
     """`$REGULATION_PATH`, иначе `./config/regulation.yaml`, иначе рядом с исходниками."""
-    if env := os.environ.get(ENV_VAR):
-        return Path(env)
-    candidates = [Path.cwd() / _RELATIVE, Path(__file__).resolve().parents[2] / _RELATIVE]
-    for path in candidates:
-        if path.is_file():
-            return path
-    raise RegulationError(
-        "не найден файл регламента; искали: "
-        + ", ".join(str(p) for p in candidates)
-        + f". Укажите путь в переменной {ENV_VAR}."
-    )
+    try:
+        return find_resource(_RELATIVE, env_var=ENV_VAR)
+    except ResourceNotFoundError as exc:
+        raise RegulationError(f"не найден файл регламента: {exc}") from exc
 
 
 def check_against_registry(regulation: Regulation) -> list[str]:

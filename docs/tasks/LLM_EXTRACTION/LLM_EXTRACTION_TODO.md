@@ -4,8 +4,8 @@
 
 - [x] 0. Worktree `.worktrees/llm_extraction`, свой `.venv` — сделано 2026-12-03 13:05
 - [x] 1. RESEARCH / PLAN / TODO — сделано 2026-12-03 13:06
-- [ ] 2. paths.py (поиск config/ и prompts/), перевести regulation.py на него + тесты
-- [ ] 3. settings.py — настройки из окружения + тесты
+- [x] 2. paths.py (поиск config/ и prompts/), перевести regulation.py на него + тесты — сделано 2026-12-03 13:06
+- [x] 3. settings.py — настройки из окружения + тесты — сделано 2026-12-03 13:06
 - [ ] 4. logic/model_output.py — извлечение JSON из ответа модели + тесты
 - [ ] 5. logic/evidence.py — проверка цитат, перепроверка чисел и дат + тесты
 - [ ] 6. prompts/extract_v1.md + prompts.py (загрузка, версия, sha256, сборка сообщений) + тесты
