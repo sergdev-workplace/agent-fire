@@ -19,6 +19,11 @@ COPY prompts ./prompts
 COPY data/eval ./data/eval
 RUN pip install --no-deps . && chmod +x run_tests.sh
 
+# Ресурсы — по абсолютным путям: агент работает при любой рабочей папке (`docker run -w …`).
+ENV REGULATION_PATH=/app/config/regulation.yaml \
+    PROMPTS_DIR=/app/prompts \
+    EVAL_CASES_PATH=/app/data/eval/cases.yaml
+
 VOLUME ["/data"]
 
 # Контракт: читает /data/input.json, пишет /data/output.json и журнал в /data/journal/.

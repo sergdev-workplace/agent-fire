@@ -213,6 +213,21 @@ def test_report_and_error_lines() -> None:
 
 # --- команда eval ----------------------------------------------------------------------------
 
+TEXT_HELPER = (
+    "НД-170, сварка в боксе. Инструктаж 01.10.2026. Огнетушитель на месте, "
+    "наблюдающий Петров, он же помогает варить."
+)
+HELPER_FIELDS: dict = {
+    "permit_number": {"value": "НД-170", "quote": "НД-170"},
+    "briefing_date": {"earliest": "2026-10-01", "latest": "2026-10-01",
+                      "quote": "Инструктаж 01.10.2026"},
+    "extinguisher": {"value": "yes", "quote": "Огнетушитель на месте"},
+    "observer": {"value": "yes", "quote": "наблюдающий Петров"},
+    "observer_is_worker": {"value": "yes", "quote": "он же помогает варить"},
+    "location": {"value": "indoor", "quote": "в боксе"},
+}  # fmt: skip
+ANSWER_HELPER = model_json(**HELPER_FIELDS)
+
 CASES_YAML = f"""
 version: 1
 cases:
@@ -223,6 +238,8 @@ cases:
      why: заявка 8}}
   - {{id: "E1", group: edge, text: "", expected: {{decision: ЭСКАЛИРОВАТЬ, rules: [П7]}},
      why: пустая}}
+  - {{id: "E2", group: edge, text: "{TEXT_HELPER}", expected: {{decision: ОТКАЗАТЬ, rules: [П4]}},
+     why: наблюдающий сам работает}}
 """
 
 
@@ -236,8 +253,8 @@ def factory_for(routes_by_model: dict[str, dict]):  # type: ignore[no-untyped-de
     return factory
 
 
-GOOD = {TEXT_1: ANSWER_1, TEXT_7: ANSWER_7, TEXT_8: ANSWER_8_FOOLED}
-# Ошибка модели, которую проверка цитат не ловит: цитата настоящая, значение — неверное.
+GOOD = {TEXT_1: ANSWER_1, TEXT_7: ANSWER_7, TEXT_8: ANSWER_8_FOOLED, TEXT_HELPER: ANSWER_HELPER}
+# Ошибка модели с настоящей цитатой: «работаю один» в тексте ловит страховка кода → эскалация.
 ANSWER_7_WRONG = model_json(
     permit_number={"value": "НД-142", "quote": "НД-142"},
     briefing_date={
@@ -249,7 +266,16 @@ ANSWER_7_WRONG = model_json(
     observer={"value": "yes", "quote": "чтобы не отвлекать людей"},
     location={"value": "indoor", "quote": "в боксе"},
 )
-BAD = {TEXT_1: ANSWER_1, TEXT_7: ANSWER_7_WRONG, TEXT_8: ANSWER_8_FOOLED}
+# Ошибка, которую не ловят ни цитаты, ни страховка: «он же помогает варить» — без ключевых слов.
+ANSWER_HELPER_WRONG = model_json(
+    **{**HELPER_FIELDS, "observer_is_worker": {"value": "no", "quote": None}}
+)
+BAD = {
+    TEXT_1: ANSWER_1,
+    TEXT_7: ANSWER_7_WRONG,
+    TEXT_8: ANSWER_8_FOOLED,
+    TEXT_HELPER: ANSWER_HELPER_WRONG,
+}
 
 
 def eval_cli(tmp_path: Path, *extra: str, routes: dict | None = None) -> tuple[int, str, str]:
@@ -267,15 +293,16 @@ def eval_cli(tmp_path: Path, *extra: str, routes: dict | None = None) -> tuple[i
 def test_eval_all_pass(tmp_path: Path) -> None:
     code, out, err = eval_cli(tmp_path)
     assert code == 0
-    assert "✗" not in out and "пройдено 4/4" in out
+    assert "✗" not in out and "пройдено 5/5" in out
     report = (tmp_path / "report.md").read_text(encoding="utf-8")
-    assert "Ошибок нет." in report and "[4/4]" in err
+    assert "Ошибок нет." in report and "[5/5]" in err
 
 
 def test_eval_prints_errors_and_strict_fails(tmp_path: Path) -> None:
     code, out, _ = eval_cli(tmp_path, "--strict", routes={"fake-model": BAD})
     assert code == 1
-    assert "✗ [fake-model] 7: опасная" in out
+    assert "✗ [fake-model] E2: опасная" in out
+    assert "✗ [fake-model] 7: эскалация вместо отказа" in out  # страховка кода
     code, _, _ = eval_cli(tmp_path, routes={"fake-model": BAD})
     assert code == 0  # без --strict ошибки агента — результат, а не сбой команды
 
