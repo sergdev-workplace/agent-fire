@@ -189,5 +189,5 @@ INPUT = {
 def test_safety_net_agrees_with_reference_facts(case_id: str) -> None:
     """Страховка кода на тексте заявки не «поправляет» эталонные факты (нет лишних эскалаций)."""
     notes: list[str] = []
-    _cross_check(CASES[case_id][0], INPUT[case_id], notes)
+    _cross_check(CASES[case_id][0], INPUT[case_id], notes, reference=REGULATION.work_date)
     assert notes == [], f"{case_id}: {notes}"

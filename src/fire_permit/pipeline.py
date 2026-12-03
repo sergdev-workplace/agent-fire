@@ -59,7 +59,7 @@ class Agent:
         self.regulation_sha256 = sha256(regulation.model_dump_json())
         self.max_request_chars = settings.max_request_chars if settings else 4000
         self.schema_retries = settings.schema_retries if settings else 1
-        self.max_output_tokens = settings.max_output_tokens if settings else 1500
+        self.max_output_tokens = settings.max_output_tokens if settings else 4000
 
     @classmethod
     def from_env(cls, *, prompt_version: str = DEFAULT_PROMPT) -> Agent:

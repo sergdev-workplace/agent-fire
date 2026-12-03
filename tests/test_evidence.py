@@ -50,6 +50,18 @@ def test_date_from_quote_wins_over_model() -> None:
     assert any("дата инструктажа" in n and "по цитате" in n for n in notes)
 
 
+def test_two_dates_in_quote_become_interval() -> None:
+    """Кейс E21: в цитате две разные даты — код берёт обе, а не первую попавшуюся."""
+    quote = "Инструктаж 03.09.2026, хотя в журнале инструктажей стоит 12.03.2026"
+    model = DateFact(earliest=date(2026, 9, 3), latest=date(2026, 9, 3), quote=quote)
+    facts, notes = verify(good(briefing_date=model), f"НД-1. {quote}. Огнетушитель.")
+    assert (facts.briefing_date.earliest, facts.briefing_date.latest) == (
+        date(2026, 3, 12),
+        date(2026, 9, 3),
+    )
+    assert any("несколько разных дат" in n for n in notes)
+
+
 def test_fuzzy_date_parsed_by_code() -> None:
     model = DateFact(earliest=date(2026, 3, 1), latest=date(2026, 4, 15), quote="в начале весны")
     facts, _ = verify(good(briefing_date=model), "Инструктаж проходил в начале весны.")

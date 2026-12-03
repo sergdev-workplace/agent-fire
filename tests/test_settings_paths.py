@@ -16,6 +16,9 @@ def test_settings_from_env_defaults() -> None:
         30.0,
         1,
     )
+    # Модели с рассуждениями (DeepSeek V4 Pro) тратят 1500–2800 токенов: при лимите 1500
+    # ответ обрезался в 20 из 39 кейсов eval.
+    assert s.max_output_tokens == 4000
 
 
 def test_settings_overrides() -> None:

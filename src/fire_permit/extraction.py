@@ -41,7 +41,7 @@ def extract_facts(
     prompt: Prompt,
     work_date: date,
     schema_retries: int = 1,
-    max_tokens: int = 1500,
+    max_tokens: int = 4000,
 ) -> Extraction:
     messages = build_messages(prompt, text, work_date)
     result = Extraction()
