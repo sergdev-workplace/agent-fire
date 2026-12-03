@@ -3,7 +3,7 @@
 from fire_permit.logic.decision import aggregate, evaluate, failure_evaluation
 from fire_permit.models import RuleResult, RuleStatus, Verdict
 
-from factories import REGULATION, between, good, num, permit, tri
+from factories import ADMIT_RULES, REGULATION, between, good, num, permit, tri
 
 S = RuleStatus
 
@@ -11,7 +11,7 @@ S = RuleStatus
 def test_admit_lists_all_checked_rules_except_p7() -> None:
     ev = evaluate(good(), REGULATION)
     assert ev.verdict is Verdict.ADMIT
-    assert ev.rules == ["П1", "П2", "П3", "П4", "П5", "П6"]
+    assert ev.rules == ADMIT_RULES
     assert ev.missing == []
     assert ev.explanation.startswith("Все требования выполнены")
 
