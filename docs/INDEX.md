@@ -11,3 +11,4 @@
 | [docs/tasks/_templates/](tasks/_templates/) | Шаблоны RESEARCH / PLAN / TODO | шаблон, задание |
 | [docs/tasks/BOOTSTRAP/](tasks/BOOTSTRAP/) | Начальная настройка репозитория и окружения | venv, uv, pyproject, lock, Dockerfile, CI, run_tests.sh |
 | [docs/tasks/RULES_ENGINE/](tasks/RULES_ENGINE/) | Движок правил: факты-интервалы, проверки П1–П7, реестр, YAML-регламент, агрегация | Facts, интервал, около, approx_tolerance, relativedelta, реестр проверок, enabled, missing, rules, разбор дат, сезоны, м/с, км/ч |
+| [docs/tasks/LLM_EXTRACTION/](tasks/LLM_EXTRACTION/) | Извлечение фактов моделью: промпт, клиент, разбор ответа, проверка цитат, сбои, decide() | промпт, extract_v1, response_format, json_object, temperature, max_completion_tokens, таймаут, повтор, цитата, галлюцинация, инъекция, guard, FakeLLM, pytest -m llm |

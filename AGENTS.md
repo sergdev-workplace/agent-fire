@@ -79,6 +79,7 @@ python -m venv .venv
 | Что | Команда |
 |---|---|
 | Тесты | `$PY -m pytest -q` (или `./run_tests.sh` в Git Bash / Linux) |
+| Тесты с живой моделью | `$PY -m pytest -m llm` |
 | Линт / формат | `$PY -m ruff check .` · `$PY -m ruff format .` |
 | Запуск по файлу | `$PY -m fire_permit run --input data/input.json --output tmp/output.json --journal tmp/journal` |
 | Eval | `$PY -m fire_permit eval` |
@@ -88,8 +89,9 @@ python -m venv .venv
 
 Команды `run` и `eval` появляются в заданиях `CLI_DOCKER` и `EVAL`.
 
-Тесты по умолчанию **не ходят в сеть**. Тесты с живой моделью — маркер `@pytest.mark.llm`,
-пропускаются без `LLM_API_KEY`.
+Тесты по умолчанию **не ходят в сеть** (`addopts = -m 'not llm'`). Тесты с живой моделью —
+маркер `@pytest.mark.llm`, запускаются только явно: `$PY -m pytest -m llm` (нужны `LLM_*`
+в окружении или `.env`, иначе пропуск). Поддельная модель для тестов — `tests/fakes.py`.
 
 ### Структура
 
