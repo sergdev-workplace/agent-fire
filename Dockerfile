@@ -22,6 +22,7 @@ RUN pip install --no-deps . && chmod +x run_tests.sh
 VOLUME ["/data"]
 
 # Контракт: читает /data/input.json, пишет /data/output.json и журнал в /data/journal/.
-# Команда `run` появится в задании CLI_DOCKER (docs/ROADMAP.md).
+# Процесс — от root: иначе в bind-mount /data на Linux может не хватить прав на запись.
+# Коды выхода: 0 — готово; 2 — плохой вход/конфигурация; 3 — журнал не записан (см. cli.py).
 ENTRYPOINT ["python", "-m", "fire_permit"]
 CMD ["run", "--input", "/data/input.json", "--output", "/data/output.json", "--journal", "/data/journal"]

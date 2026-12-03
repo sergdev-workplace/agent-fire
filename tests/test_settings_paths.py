@@ -52,3 +52,11 @@ def test_find_resource_env_override(tmp_path: Path, monkeypatch: pytest.MonkeyPa
 def test_find_resource_missing() -> None:
     with pytest.raises(ResourceNotFoundError, match="SOME_PATH"):
         find_resource("definitely/missing.file", env_var="SOME_PATH")
+
+
+def test_settings_strip_quotes_left_by_docker_env_file() -> None:
+    env = {"LLM_BASE_URL": ' "http://x/v1" ', "LLM_API_KEY": "'sk-1'", "LLM_MODEL": '""'}
+    with pytest.raises(SettingsError, match="LLM_MODEL"):
+        Settings.from_env(env)
+    s = Settings.from_env({**env, "LLM_MODEL": '"m"', "LLM_TIMEOUT_S": '"5"'})
+    assert (s.base_url, s.api_key, s.model, s.timeout_s) == ("http://x/v1", "sk-1", "m", 5.0)

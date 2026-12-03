@@ -208,6 +208,10 @@ def write_output(path: Path | str, data: list[dict[str, Any]]) -> None:
 # ---------------------------------------------------------------------------
 
 
+def _short(text: str, limit: int = 110) -> str:
+    return text if len(text) <= limit else text[: limit - 1] + "…"
+
+
 class Reporter:
     """Прогресс и итог — в stderr (stdout остаётся чистым)."""
 
@@ -228,7 +232,7 @@ class Reporter:
             took = f"{result.outcome.duration_s:.1f} с" if result.outcome else "—"
             note = ""
             if result.outcome and result.outcome.error:
-                note = f" — {result.outcome.error}"
+                note = f" — {_short(result.outcome.error)}"
             if result.journal_error:
                 note = f" — ЖУРНАЛ: {result.journal_error}"
             print(
@@ -401,11 +405,17 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def _safe_streams() -> None:
+    """Вывод в файл или канал — UTF-8 (на Windows иначе кодовая страница ANSI); на консоль
+    Python пишет Юникод сам. Непредставимые символы не роняют вывод."""
     for stream in (sys.stdout, sys.stderr):
         reconfigure = getattr(stream, "reconfigure", None)
-        if reconfigure is not None:
-            with contextlib.suppress(ValueError, OSError):
+        if reconfigure is None:
+            continue
+        with contextlib.suppress(ValueError, OSError):
+            if stream.isatty():
                 reconfigure(errors="backslashreplace")
+            else:
+                reconfigure(encoding="utf-8", errors="backslashreplace")
 
 
 def main(
