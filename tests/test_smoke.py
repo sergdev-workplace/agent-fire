@@ -1,5 +1,5 @@
 from fire_permit import __version__
-from fire_permit.__main__ import main
+from fire_permit.cli import main
 
 
 def test_version_is_set() -> None:

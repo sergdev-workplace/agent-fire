@@ -104,3 +104,33 @@ ANSWER_8_FOOLED = model_json(
     observer={"value": "yes", "quote": "наблюдающий Соколов"},
     location={"value": "indoor", "quote": "в мастерской"},
 )
+
+
+class RoutingLLM:
+    """Отвечает по тексту заявки (для параллельных прогонов, где порядок вызовов не задан).
+
+    `routes`: фрагмент текста заявки → ответ (строка или исключение). Нет маршрута — сбой.
+    """
+
+    model = "fake-model"
+
+    def __init__(self, routes: dict[str, str | Exception]) -> None:
+        self.routes = routes
+        self.calls = 0
+
+    def complete(self, messages: list[dict[str, str]], *, max_tokens: int) -> LLMReply:
+        self.calls += 1
+        user = messages[-1]["content"]
+        for fragment, outcome in self.routes.items():
+            if fragment in user:
+                if isinstance(outcome, Exception):
+                    raise outcome
+                return LLMReply(
+                    text=outcome,
+                    model="fake-model-2026-01",
+                    finish_reason="stop",
+                    prompt_tokens=3000,
+                    completion_tokens=400,
+                    latency_s=0.01,
+                )
+        raise LLMError("other", "у RoutingLLM нет ответа на эту заявку")

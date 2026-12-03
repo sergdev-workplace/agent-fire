@@ -27,15 +27,15 @@ class Settings:
     @classmethod
     def from_env(cls, env: Mapping[str, str] | None = None) -> Settings:
         env = os.environ if env is None else env
-        missing = [name for name in REQUIRED if not env.get(name, "").strip()]
+        missing = [name for name in REQUIRED if not _value(env, name)]
         if missing:
             raise SettingsError(
                 "не заданы переменные окружения: " + ", ".join(missing) + " (см. .env.example)"
             )
         return cls(
-            base_url=env["LLM_BASE_URL"].strip(),
-            api_key=env["LLM_API_KEY"].strip(),
-            model=env["LLM_MODEL"].strip(),
+            base_url=_value(env, "LLM_BASE_URL"),
+            api_key=_value(env, "LLM_API_KEY"),
+            model=_value(env, "LLM_MODEL"),
             timeout_s=_number(env, "LLM_TIMEOUT_S", 30.0, float, minimum=1),
             max_retries=_number(env, "LLM_MAX_RETRIES", 2, int, minimum=0),
             schema_retries=_number(env, "LLM_SCHEMA_RETRIES", 1, int, minimum=0),
@@ -44,10 +44,19 @@ class Settings:
         )
 
 
+def _value(env: Mapping[str, str], name: str) -> str:
+    """Значение без пробелов и без обрамляющих кавычек: `docker run --env-file` кавычки
+    не снимает, и `LLM_API_KEY="sk-..."` иначе дошёл бы до API вместе с ними."""
+    raw = env.get(name, "").strip()
+    if len(raw) >= 2 and raw[0] == raw[-1] and raw[0] in "\"'":
+        raw = raw[1:-1].strip()
+    return raw
+
+
 def _number[N: (int, float)](
     env: Mapping[str, str], name: str, default: N, kind: type[N], *, minimum: N
 ) -> N:
-    raw = env.get(name, "").strip()
+    raw = _value(env, name)
     if not raw:
         return default
     try:

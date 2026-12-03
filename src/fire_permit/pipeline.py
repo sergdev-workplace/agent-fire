@@ -106,6 +106,9 @@ class Agent:
             )
 
         try:
+            if text is None:
+                reason = "в заявке нет текста (поле text отсутствует или пустое)"
+                return finish(failure_evaluation(reason, ["текст заявки"]), stage, reason)
             if not isinstance(text, str):
                 reason = f"текст заявки не строка (получено: {type(text).__name__})"
                 return finish(failure_evaluation(reason, ["текст заявки"]), stage, reason)
