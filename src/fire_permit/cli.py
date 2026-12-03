@@ -391,6 +391,28 @@ def build_parser() -> argparse.ArgumentParser:
         help="файл с LLM_* для локального запуска; переменные окружения главнее; '' — не читать",
     )
 
+    ev = sub.add_parser(
+        "eval", help="прогнать набор кейсов eval, напечатать ошибки, записать отчёт"
+    )
+    ev.add_argument("--cases", default=None, help="набор кейсов (data/eval/cases.yaml)")
+    ev.add_argument(
+        "--models",
+        default=None,
+        help="модели через запятую (тот же LLM_BASE_URL и ключ); по умолчанию LLM_MODEL",
+    )
+    ev.add_argument("--report", default="eval_report.md", help="отчёт Markdown; '' — не писать")
+    ev.add_argument("--journal", default="tmp/eval-journal", help="каталог журнала прогона")
+    ev.add_argument(
+        "--prices", default="data/eval/prices.yaml", help="цены моделей за 1 млн токенов"
+    )
+    ev.add_argument(
+        "--only", default=None, help="только эти кейсы (id через запятую); отчёт не пишется"
+    )
+    ev.add_argument("--workers", type=_workers, default=DEFAULT_WORKERS, help="параллельно")
+    ev.add_argument("--prompt", default=DEFAULT_PROMPT, help=f"версия промпта ({DEFAULT_PROMPT})")
+    ev.add_argument("--env-file", default=".env", help="файл с LLM_*; '' — не читать")
+    ev.add_argument("--strict", action="store_true", help="код 1, если агент ошибся хоть раз")
+
     journal = sub.add_parser("journal", help="журнал решений")
     jsub = journal.add_subparsers(dest="journal_command", metavar="КОМАНДА", required=True)
     show = jsub.add_parser("show", help="сводка по заявке для разбора спорного случая")
@@ -422,19 +444,26 @@ def main(
     argv: Sequence[str] | None = None,
     *,
     agent: Agent | None = None,
+    agent_factory: Callable[[str | None], Agent] | None = None,
     out: TextIO | None = None,
     err: TextIO | None = None,
 ) -> int:
-    """`agent` подставляется в тестах; иначе собирается из окружения (и `.env`)."""
+    """`agent` (run) и `agent_factory` (eval: модель → агент) подставляются в тестах;
+    иначе агент собирается из окружения (и `.env`)."""
     if out is None or err is None:
         _safe_streams()
     out = out or sys.stdout
     err = err or sys.stderr
     parser = build_parser()
+    argv = list(sys.argv[1:] if argv is None else argv)
     args = parser.parse_args(argv)
     try:
         if args.command == "run":
             return cmd_run(args, agent, err)
+        if args.command == "eval":
+            from fire_permit.eval_runner import cmd_eval
+
+            return cmd_eval(args, agent_factory, out, err, argv=argv, load_env=load_env_file)
         if args.command == "journal":
             return cmd_journal_show(args, out, err)
     except KeyboardInterrupt:
