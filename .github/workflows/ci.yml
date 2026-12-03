@@ -24,6 +24,8 @@ jobs:
       - uses: actions/checkout@v4
       - run: docker build -t fire-permit .
       - run: docker run --rm --entrypoint ./run_tests.sh fire-permit
+      - name: run_tests.sh с машины (сам собирает образ и запускает тесты в контейнере)
+        run: ./run_tests.sh
       - name: Контракт docker run (без ключа модели — все заявки ЭСКАЛИРОВАТЬ)
         run: |
           mkdir -p "$RUNNER_TEMP/data"

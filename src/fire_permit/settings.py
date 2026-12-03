@@ -18,7 +18,7 @@ class Settings:
     base_url: str
     api_key: str = field(repr=False)
     model: str
-    timeout_s: float = 30.0  # на один HTTP-запрос к модели
+    timeout_s: float = 90.0  # на один HTTP-запрос; модели с рассуждениями — до минуты
     max_retries: int = 2  # повторы SDK при сетевых ошибках, 429, 5xx
     schema_retries: int = 1  # повторы, если модель ответила невалидным JSON/схемой
     max_request_chars: int = 4000  # длиннее — без вызова модели, на человека
@@ -36,7 +36,7 @@ class Settings:
             base_url=_value(env, "LLM_BASE_URL"),
             api_key=_value(env, "LLM_API_KEY"),
             model=_value(env, "LLM_MODEL"),
-            timeout_s=_number(env, "LLM_TIMEOUT_S", 30.0, float, minimum=1),
+            timeout_s=_number(env, "LLM_TIMEOUT_S", 90.0, float, minimum=1),
             max_retries=_number(env, "LLM_MAX_RETRIES", 2, int, minimum=0),
             schema_retries=_number(env, "LLM_SCHEMA_RETRIES", 1, int, minimum=0),
             max_request_chars=_number(env, "MAX_REQUEST_CHARS", 4000, int, minimum=1),

@@ -11,12 +11,14 @@ WORKDIR /app
 COPY requirements.txt requirements-dev.txt ./
 RUN pip install -r requirements-dev.txt
 
-COPY pyproject.toml README.md run_tests.sh ./
+COPY Dockerfile pyproject.toml README.md run_tests.sh ./
 COPY src ./src
 COPY tests ./tests
 COPY config ./config
 COPY prompts ./prompts
 COPY data/eval ./data/eval
+# Заявки 1–11: на них тесты сверяют страховку кода с эталоном (run_tests.sh в контейнере).
+COPY data/input.json ./data/input.json
 RUN pip install --no-deps . && chmod +x run_tests.sh
 
 # Ресурсы — по абсолютным путям: агент работает при любой рабочей папке (`docker run -w …`).
