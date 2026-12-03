@@ -130,6 +130,25 @@ def test_number_must_match_one_of_several_in_quote() -> None:
     assert not bad.height_m.known and notes
 
 
+E12_WIND = "Сейчас ветер 4 м/с, но по прогнозу днём усиление до 13 м/с"
+
+
+@pytest.mark.parametrize(
+    "low, high",
+    [
+        (4, 13),  # интервал «сейчас — прогноз» (живой прогон eval, кейс E12)
+        (4, 4),  # модель выбрала меньшее — опасно: П5 был бы выполнен
+        (13, 13),
+    ],
+)
+def test_several_winds_in_quote_take_the_strongest(low: float, high: float) -> None:
+    """Прогноз и порывы учитываются (ROADMAP §2): из нескольких скоростей берётся наибольшая."""
+    fact = NumberFact(low=low, high=high, quote=E12_WIND)
+    facts, notes = verify(good(wind_speed_ms=fact), f"Сварка на площадке. {E12_WIND}.")
+    assert (facts.wind_speed_ms.low, facts.wind_speed_ms.high) == (13, 13)
+    assert any(n.startswith("ветер") for n in notes) == ((low, high) != (13, 13))
+
+
 def test_number_without_quote_is_unknown() -> None:
     facts, _ = verify(good(wind_speed_ms=num(3)), "Ветер 3 м/с")
     assert not facts.wind_speed_ms.known
