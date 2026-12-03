@@ -227,3 +227,76 @@ def test_tri_unknown_observer_stays() -> None:
     text = f"{BASE} Работаю один."
     facts, _, _, _ = check(model(observer=TriFact(value="no", quote="Работаю один")), text)
     assert facts.observer.value == "no"
+
+
+# --- отрицание или отсутствие рядом с признаком: страховка молчит, решает ответ модели --------
+
+
+@pytest.mark.parametrize(
+    "phrase",
+    [
+        "Склад ГСМ давно вывезен.",
+        "Бывший склад ГСМ, сейчас пусто.",
+        "Склада ГСМ рядом нет.",
+        "Угольный склад ликвидирован.",
+        "Без подъёма на высоту.",
+        "Работы не на высоте.",
+        "Сварка под эстакадой.",
+        "Работаю под крышей.",
+        "Не работаю один.",
+        "Не на улице.",
+    ],
+)
+def test_negated_marker_does_not_trigger(phrase: str) -> None:
+    _, notes, verdict, _ = check(model(), f"{BASE} {phrase}")
+    assert verdict == Verdict.ADMIT, notes
+    assert notes == []
+
+
+def test_oral_negated_does_not_trigger() -> None:
+    text = f"{BASE} В 6 м от склада ГСМ, согласовано не устно, а письменно, документ приложен."
+    facts = model(
+        storage_nearby=tri("yes", "от склада ГСМ"),
+        storage_distance_m=NumberFact(low=6, high=6, quote="В 6 м от склада ГСМ"),
+        storage_approval=ApprovalFact(value="written", quote="документ приложен"),
+    )
+    _, notes, verdict, _ = check(facts, text)
+    assert verdict == Verdict.ADMIT and notes == []
+
+
+@pytest.mark.parametrize(
+    "phrase",
+    [
+        "Рядом склад ГСМ, огнетушитель на месте.",  # «нет» в другой части фразы
+        "Склад ГСМ рядом, ветра нет.",
+        "Склад ГСМ вывезут завтра.",  # пока не вывезен
+        "Варю на кровле, ветра нет.",
+    ],
+)
+def test_negation_elsewhere_still_triggers(phrase: str) -> None:
+    _, notes, verdict, _ = check(model(), f"{BASE} {phrase}")
+    assert verdict == Verdict.ESCALATE and notes
+
+
+def test_second_affirmed_mention_triggers() -> None:
+    text = f"{BASE} Старый склад ГСМ вывезен. Новый склад ГСМ рядом с боксом."
+    facts, notes, verdict, _ = check(model(), text)
+    assert facts.storage_nearby.value == "yes" and verdict == Verdict.ESCALATE
+    assert any("Новый склад ГСМ" in n for n in notes)
+
+
+def test_eval_case_e28_text_does_not_trigger() -> None:
+    """Кейс eval E28: склад ГСМ упомянут как вывезенный."""
+    text = (
+        "НД-228, сварка ворот в боксе гаража. Склад ГСМ, что был рядом, давно вывезен. "
+        "Инструктаж 12.09.2026. Огнетушитель ОП-4, наблюдающий Тихонов."
+    )
+    facts = model(
+        permit_number={"value": "НД-228", "quote": "НД-228"},
+        briefing_date=on(2026, 9, 12).model_copy(update={"quote": "Инструктаж 12.09.2026"}),
+        extinguisher=tri("yes", "Огнетушитель ОП-4"),
+        observer=tri("yes", "наблюдающий Тихонов"),
+        location=LocationFact(value="indoor", quote="в боксе гаража"),
+    )
+    _, notes, verdict, _ = check(facts, text)
+    assert verdict == Verdict.ADMIT and notes == []

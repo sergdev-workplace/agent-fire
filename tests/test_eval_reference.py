@@ -57,6 +57,7 @@ FACTS: dict[str, Facts] = {
     "E25": good(extinguisher=tri("unknown")),
     "E26": good(**storage(num(10, approx=True))),
     "E27": good(briefing_date=between(date(2026, 6, 1), date(2026, 8, 31))),
+    "E28": good(),  # склад вывезен — модель: storage_nearby = no
 }
 GUARD = {"E19", "E20"}  # пустая и «10 страниц» — до модели и правил не доходят (test_eval.py)
 
