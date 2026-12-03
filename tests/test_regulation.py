@@ -21,7 +21,7 @@ def config_data() -> dict:
 
 
 def test_shipped_regulation_loads() -> None:
-    assert [r.id for r in REGULATION.rules] == ["П1", "П2", "П3", "П4", "П5", "П6", "П7"]
+    assert [r.id for r in REGULATION.rules][:7] == ["П1", "П2", "П3", "П4", "П5", "П6", "П7"]
     assert str(REGULATION.work_date) == "2026-10-15"
     assert REGULATION.rule("П6").params == {"height_threshold_m": 1.8}
 

@@ -18,6 +18,10 @@ from fire_permit.regulation import load_regulation
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 REGULATION = load_regulation(REPO_ROOT / "config" / "regulation.yaml")
+# Пункты, которые перечисляет ДОПУСТИТЬ: все включённые, кроме П7 (П7 — только при неясности).
+# Из регламента, а не списком: новый пункт не ломает тесты, которые его не касаются.
+ADMIT_RULES = [r.id for r in REGULATION.rules if r.enabled and r.id != "П7"]
+ALL_RULES = {r.id for r in REGULATION.rules if r.enabled}
 
 
 def tri(value: str = "unknown", quote: str | None = None) -> TriFact:

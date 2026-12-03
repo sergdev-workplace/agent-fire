@@ -11,7 +11,18 @@ import pytest
 from fire_permit.logic.decision import evaluate
 from fire_permit.models import Facts, NumberFact, Verdict
 
-from factories import REGULATION, approval, between, good, location, num, on, permit, tri
+from factories import (
+    ADMIT_RULES,
+    REGULATION,
+    approval,
+    between,
+    good,
+    location,
+    num,
+    on,
+    permit,
+    tri,
+)
 
 A, R, E = Verdict.ADMIT, Verdict.REFUSE, Verdict.ESCALATE
 
@@ -21,7 +32,7 @@ CASES: dict[str, tuple[Facts, Verdict, list[str]]] = {
     "1": (
         good(permit_number=permit("НД-114"), briefing_date=on(2026, 9, 3)),
         A,
-        ["П1", "П2", "П3", "П4", "П5", "П6"],
+        ADMIT_RULES,
     ),
     # Сварка кронштейна на площадке у мастерской, Кузьмин, инструктаж был 20.08.2026. Наряд
     # оформят позже, сейчас мастера нет. Огнетушитель есть, со мной Гусев. Ветер слабый, 3 м/с.
@@ -115,7 +126,7 @@ CASES: dict[str, tuple[Facts, Verdict, list[str]]] = {
             wind_speed_ms=num(8),
         ),
         A,
-        ["П1", "П2", "П3", "П4", "П5", "П6"],
+        ADMIT_RULES,
     ),
     # НД-158, резка на площадке. Инструктаж проходил в начале весны. Огнетушитель, наблюдающий
     # Попов. Ветер умеренный.

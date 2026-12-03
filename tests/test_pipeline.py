@@ -8,7 +8,7 @@ from fire_permit.extraction import extract_facts
 from fire_permit.llm import LLMError, LLMReply
 from fire_permit.models import Verdict
 from fire_permit.pipeline import Agent
-from fire_permit.prompts import load_prompt
+from fire_permit.prompts import DEFAULT_PROMPT, load_prompt
 from fire_permit.settings import Settings
 
 from factories import REGULATION
@@ -32,7 +32,7 @@ def test_request_1_admit() -> None:
     assert out.decision.decision is Verdict.ADMIT
     assert out.stage == "done" and out.error is None
     assert out.extraction and out.extraction.notes == []
-    assert out.prompt_version == "extract_v1" and out.prompt_sha256
+    assert out.prompt_version == DEFAULT_PROMPT and out.prompt_sha256
     assert out.regulation_version == REGULATION.version
 
 

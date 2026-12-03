@@ -157,3 +157,5 @@ docker run --rm --entrypoint ./run_tests.sh fire-permit               # тест
 - каждое задание ведётся в своей ветке и worktree.
 
 По каждому заданию в [`docs/tasks/`](docs/tasks/) лежат исследование, план и TODO с журналом решений и найденных проблем. Карта документации — [docs/INDEX.md](docs/INDEX.md).
+
+Как добавить новый пункт регламента — [docs/RULE_PLAYBOOK.md](docs/RULE_PLAYBOOK.md): шаги, шаблоны кода и подводные камни. Порядок проверен репетицией на пробном пункте.
