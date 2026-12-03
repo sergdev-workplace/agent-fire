@@ -17,6 +17,7 @@ import json
 import os
 import platform
 import sys
+import threading
 import uuid
 import warnings
 from collections.abc import Callable, Iterable, Iterator
@@ -235,6 +236,7 @@ class Journal:
         self.path = self.directory / f"run-{self.run_id}.jsonl"
         self.meta_path = self.directory / f"run-{self.run_id}.meta.json"
         self._secrets = [s for s in secrets if s and len(s) >= 4]
+        self._lock = threading.Lock()  # заявки пишутся из нескольких потоков
         try:
             self.directory.mkdir(parents=True, exist_ok=True)
         except OSError as exc:
@@ -254,7 +256,7 @@ class Journal:
 
     def _append(self, path: Path, text: str, mode: str) -> None:
         try:
-            with path.open(mode, encoding="utf-8", newline="\n") as fh:
+            with self._lock, path.open(mode, encoding="utf-8", newline="\n") as fh:
                 fh.write(text)
                 fh.flush()
                 os.fsync(fh.fileno())
