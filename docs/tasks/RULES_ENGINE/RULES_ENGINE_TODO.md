@@ -4,7 +4,7 @@
 
 - [x] 0. Worktree `.worktrees/rules_engine`, свой `.venv` — сделано 2026-12-03 11:06
 - [x] 1. RESEARCH / PLAN / TODO — сделано 2026-12-03 11:15
-- [ ] 2. Модели `Facts`, `RuleResult`, `Decision` в src/fire_permit/models.py + тесты схемы
+- [x] 2. Модели `Facts`, `RuleResult`, `Decision` в src/fire_permit/models.py + тесты схемы — сделано 2026-12-03 11:09
 - [ ] 3. config/regulation.yaml + src/fire_permit/regulation.py (загрузка, валидация) + тесты
 - [ ] 4. logic/intervals.py — сравнение интервала с порогом (строго/нестрого), расширение приблизительных + тесты
 - [ ] 5. logic/dates.py — граница 6 мес., статус инструктажа, разбор дат из текста + тесты
