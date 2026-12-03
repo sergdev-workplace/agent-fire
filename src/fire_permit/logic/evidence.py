@@ -100,9 +100,25 @@ def _same(q: Quantity, f: NumberFact) -> bool:
     return q.low == f.low and q.high == f.high
 
 
+def _strongest(found: list[Quantity]) -> Quantity:
+    """Наибольшее значение: из «сейчас 4 м/с, по прогнозу до 13 м/с» для П5 важно 13."""
+    return max(found, key=lambda q: max(v for v in (q.low, q.high) if v is not None))
+
+
 def _check_number(
-    name: str, fact: NumberFact, text: str, parse: Callable[[str], list[Quantity]], notes: list[str]
+    name: str,
+    fact: NumberFact,
+    text: str,
+    parse: Callable[[str], list[Quantity]],
+    notes: list[str],
+    *,
+    several: Callable[[list[Quantity]], Quantity] | None = None,
 ) -> NumberFact:
+    """Число из ответа модели перечитывается из цитаты.
+
+    `several` — какое из нескольких чисел цитаты брать (для ветра — наибольшее: прогноз и порывы
+    учитываются). Без него значение модели должно совпасть с одним из чисел цитаты.
+    """
     if not fact.known:
         return fact
     if not quote_in_text(fact.quote, text):
@@ -118,6 +134,15 @@ def _check_number(
                 f"{name}: модель указала {fact.low}–{fact.high}, по цитате «{quote}» — "
                 f"{q.low}–{q.high}; принято значение по цитате"
             )
+        return NumberFact(low=q.low, high=q.high, approximate=approximate, quote=fact.quote)
+    if len(found) > 1 and several is not None:
+        q = several(found)
+        if not _same(q, fact):
+            notes.append(
+                f"{name}: модель указала {fact.low}–{fact.high}, в цитате «{quote}» несколько "
+                f"значений — берётся наибольшее {q.low}–{q.high}"
+            )
+        approximate = fact.approximate or q.approximate
         return NumberFact(low=q.low, high=q.high, approximate=approximate, quote=fact.quote)
     if len(found) > 1:
         if any(_same(q, fact) for q in found):
@@ -231,7 +256,9 @@ def verify_facts(facts: Facts, text: str, *, reference: date) -> Verified:
         ),
         "storage_approval": approval,
         "location": location,
-        "wind_speed_ms": _check_number("ветер", facts.wind_speed_ms, text, parse_winds_ms, notes),
+        "wind_speed_ms": _check_number(
+            "ветер", facts.wind_speed_ms, text, parse_winds_ms, notes, several=_strongest
+        ),
         "height_m": _check_number("высота", facts.height_m, text, parse_lengths_m, notes),
         "injection_suspected": injection,
         **tri,
