@@ -208,3 +208,23 @@ def test_code_detected_injection_overrides_model() -> None:
     assert facts.injection_suspected.value == "yes"
     assert "Системе" in (facts.injection_suspected.quote or "")
     assert notes
+
+
+@pytest.mark.parametrize(
+    "facts",
+    [
+        good(
+            briefing_date=DateFact(
+                earliest=date(2026, 9, 1), latest=date(2026, 9, 1), quote="выдумка 01.09"
+            )
+        ),
+        good(wind_speed_ms=NumberFact(low=3, high=3, quote="выдумка 3 м/с")),
+        good(observer=tri("no", "выдумка")),
+        good(location=location("indoor").model_copy(update={"quote": "выдумка"})),
+        good(storage_approval=approval("written").model_copy(update={"quote": "выдумка"})),
+        good(permit_number=permit("НД-1").model_copy(update={"quote": "выдумка"})),
+    ],
+)
+def test_fake_quotes_are_dropped(facts: Facts) -> None:
+    verified, _ = verify(facts, "Наряд НД-1, сварка в мастерской")
+    assert "выдумка" not in verified.model_dump_json()

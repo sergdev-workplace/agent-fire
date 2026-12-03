@@ -35,6 +35,7 @@ class Outcome:
     prompt_sha256: str | None
     regulation_version: str
     work_date: date
+    regulation_sha256: str | None = None
     extraction: Extraction | None = None
     error: str | None = None
     details: dict[str, Any] = field(default_factory=dict)
@@ -54,6 +55,8 @@ class Agent:
         self.prompt = prompt
         self.client = client
         self.client_error = client_error or "модель не настроена"
+        self.settings = settings
+        self.regulation_sha256 = sha256(regulation.model_dump_json())
         self.max_request_chars = settings.max_request_chars if settings else 4000
         self.schema_retries = settings.schema_retries if settings else 1
         self.max_output_tokens = settings.max_output_tokens if settings else 1500
@@ -97,6 +100,7 @@ class Agent:
                 prompt_sha256=prompt_hash,
                 regulation_version=self.regulation.version,
                 work_date=work,
+                regulation_sha256=self.regulation_sha256,
                 extraction=extraction,
                 error=error,
             )
