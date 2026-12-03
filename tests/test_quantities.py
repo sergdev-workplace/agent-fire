@@ -12,6 +12,9 @@ from fire_permit.logic.quantities import Quantity, format_number, parse_length_m
         ("высота 2.5м", Quantity(2.5, 2.5)),
         ("высота около 3 м", Quantity(3, 3, approximate=True)),
         ("примерно 10 метров до склада", Quantity(10, 10, approximate=True)),
+        ("примерно в 10 м от склада ГСМ", Quantity(10, 10, approximate=True)),
+        ("около в 7 м", Quantity(7, 7, approximate=True)),
+        ("работы в 10 м от склада", Quantity(10, 10)),
         ("180 см", Quantity(1.8, 1.8)),
         ("0,5 км от склада", Quantity(500, 500)),
         ("8–12 м", Quantity(8, 12)),
@@ -40,8 +43,12 @@ def test_parse_length_none(text: str) -> None:
         ("ветер 10 м/сек", Quantity(10, 10)),
         ("ветер 5 метров в секунду", Quantity(5, 5)),
         ("ветер 36 км/ч", Quantity(10, 10)),
-        ("порывы до 12 м/с", Quantity(0, 12)),
-        ("ветер 8-12 м/с", Quantity(8, 12)),
+        # ветер — пиковое значение: «до N» и «A–B» значат, что ветер достигнет N / B
+        # (промпт: «максимальная названная скорость, включая прогноз и порывы»)
+        ("порывы до 12 м/с", Quantity(12, 12)),
+        ("по прогнозу днём усиление до 13 м/с", Quantity(13, 13)),
+        ("ветер 8-12 м/с", Quantity(12, 12)),
+        ("ветер от 3 до 5 м/с", Quantity(5, 5)),
         ("ветер около 9 м/с", Quantity(9, 9, approximate=True)),
     ],
 )

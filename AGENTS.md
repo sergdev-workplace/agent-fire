@@ -83,12 +83,10 @@ python -m venv .venv
 | Линт / формат | `$PY -m ruff check .` · `$PY -m ruff format .` |
 | Запуск по файлу | `$PY -m fire_permit run --input data/input.json --output tmp/output.json --journal tmp/journal` |
 | Разбор заявки по журналу | `$PY -m fire_permit journal show <id> --journal tmp/journal` |
-| Eval | `$PY -m fire_permit eval` |
+| Eval | `$PY -m fire_permit eval` (сравнение: `--models a,b`; часть кейсов: `--only 8,E17`) |
 | Docker | `docker build -t fire-permit .` · `docker run --rm -v "$PWD/data":/data --env-file .env fire-permit` |
 | Тесты в контейнере | `docker run --rm --entrypoint ./run_tests.sh fire-permit` |
 | Обновить lock | `uv pip compile pyproject.toml -o requirements.txt --no-header` и `... --extra dev -o requirements-dev.txt` |
-
-Команда `eval` появляется в задании `EVAL`.
 
 Тесты по умолчанию **не ходят в сеть** (`addopts = -m 'not llm'`). Тесты с живой моделью —
 маркер `@pytest.mark.llm`, запускаются только явно: `$PY -m pytest -m llm` (нужны `LLM_*`

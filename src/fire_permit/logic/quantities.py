@@ -4,6 +4,9 @@
 Поддерживается: «6 м», «в 12 метрах», «1,8 м», «180 см», «0,5 км», «около 3 м»,
 «8–12 м», «от 8 до 12 м», «до 5 м»; ветер «14 м/с», «3 м/сек», «5 метров в секунду»,
 «36 км/ч», «порывы до 12 м/с».
+
+Ветер — пиковое значение: «до 13 м/с», «8–12 м/с» дают 13 и 12 (П5 запрещает работы, если ветер
+достигнет более 10 м/с; так же описано поле в промпте). Длина «до 5 м» — интервал 0–5.
 """
 
 from __future__ import annotations
@@ -13,7 +16,8 @@ from dataclasses import dataclass
 
 _NUM = r"\d+(?:[.,]\d+)?"
 _APPROX_RE = re.compile(
-    r"(около|примерно|приблизительно|порядка|где-то|где то|ориентировочно|~|≈)\s*(?:от\s*)?$"
+    r"(около|примерно|приблизительно|порядка|где-то|где то|ориентировочно|~|≈)"
+    r"\s*(?:(?:в|во|на|от)\s+)?$"
 )
 
 _LENGTH_UNITS = (
@@ -38,7 +42,9 @@ def _num(s: str) -> float:
     return float(s.replace(",", "."))
 
 
-def _parse_all(text: str, units: tuple[tuple[str, float], ...]) -> list[Quantity]:
+def _parse_all(
+    text: str, units: tuple[tuple[str, float], ...], *, peak: bool = False
+) -> list[Quantity]:
     s = text.lower().replace("ё", "е")
     unit_re = "|".join(f"(?:{u})" for u, _ in units)
     pattern = re.compile(
@@ -50,8 +56,11 @@ def _parse_all(text: str, units: tuple[tuple[str, float], ...]) -> list[Quantity
         factor = next(f for u, f in units if re.fullmatch(u, m["unit"]))
         a = round(_num(m["a"]) * factor, 6)
         b = round(_num(m["b"]) * factor, 6) if m["b"] else None
-        approximate = bool(_APPROX_RE.search(s[: m.start()].rstrip()))
-        if m["upto"] and b is None:
+        approximate = bool(_APPROX_RE.search(s[: m.start()].rstrip() + " "))
+        if peak:
+            top = max(a, b) if b is not None else a
+            found.append(Quantity(top, top, approximate))
+        elif m["upto"] and b is None:
             found.append(Quantity(0.0, a, approximate))
         elif b is not None:
             found.append(Quantity(min(a, b), max(a, b), approximate))
@@ -66,8 +75,8 @@ def parse_lengths_m(text: str) -> list[Quantity]:
 
 
 def parse_winds_ms(text: str) -> list[Quantity]:
-    """Все скорости ветра в тексте, в м/с."""
-    return _parse_all(text, _WIND_UNITS)
+    """Все скорости ветра в тексте, в м/с (пиковые значения)."""
+    return _parse_all(text, _WIND_UNITS, peak=True)
 
 
 def parse_length_m(text: str) -> Quantity | None:
