@@ -23,19 +23,20 @@ class Settings:
     schema_retries: int = 1  # повторы, если модель ответила невалидным JSON/схемой
     max_request_chars: int = 4000  # длиннее — без вызова модели, на человека
     max_output_tokens: int = 4000  # с запасом для моделей с рассуждениями
+    endpoint: str = ""  # имя из config/endpoints.yaml; "" — основной (LLM_BASE_URL)
 
     @classmethod
     def from_env(cls, env: Mapping[str, str] | None = None) -> Settings:
         env = os.environ if env is None else env
-        missing = [name for name in REQUIRED if not _value(env, name)]
+        missing = [name for name in REQUIRED if not read_env_value(env, name)]
         if missing:
             raise SettingsError(
                 "не заданы переменные окружения: " + ", ".join(missing) + " (см. .env.example)"
             )
         return cls(
-            base_url=_value(env, "LLM_BASE_URL"),
-            api_key=_value(env, "LLM_API_KEY"),
-            model=_value(env, "LLM_MODEL"),
+            base_url=read_env_value(env, "LLM_BASE_URL"),
+            api_key=read_env_value(env, "LLM_API_KEY"),
+            model=read_env_value(env, "LLM_MODEL"),
             timeout_s=_number(env, "LLM_TIMEOUT_S", 90.0, float, minimum=1),
             max_retries=_number(env, "LLM_MAX_RETRIES", 2, int, minimum=0),
             schema_retries=_number(env, "LLM_SCHEMA_RETRIES", 1, int, minimum=0),
@@ -44,7 +45,7 @@ class Settings:
         )
 
 
-def _value(env: Mapping[str, str], name: str) -> str:
+def read_env_value(env: Mapping[str, str], name: str) -> str:
     """Значение без пробелов и без обрамляющих кавычек: `docker run --env-file` кавычки
     не снимает, и `LLM_API_KEY="sk-..."` иначе дошёл бы до API вместе с ними."""
     raw = env.get(name, "").strip()
@@ -56,7 +57,7 @@ def _value(env: Mapping[str, str], name: str) -> str:
 def _number[N: (int, float)](
     env: Mapping[str, str], name: str, default: N, kind: type[N], *, minimum: N
 ) -> N:
-    raw = _value(env, name)
+    raw = read_env_value(env, name)
     if not raw:
         return default
     try:

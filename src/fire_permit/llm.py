@@ -10,6 +10,7 @@
 from __future__ import annotations
 
 import re
+import threading
 import time
 from dataclasses import dataclass, field
 from typing import Any, Protocol
@@ -65,6 +66,7 @@ class OpenAICompatibleClient:
         )
         self._dropped: set[str] = set()
         self._tokens_param = "max_tokens"
+        self._lock = threading.Lock()  # клиент общий для параллельных заявок
 
     def _params(self, max_tokens: int) -> dict[str, Any]:
         params: dict[str, Any] = {self._tokens_param: max_tokens}
@@ -74,9 +76,19 @@ class OpenAICompatibleClient:
             params["response_format"] = {"type": "json_object"}
         return params
 
-    def _adapt_to_rejection(self, message: str) -> bool:
-        """Сервер отверг параметр — убрать/заменить его. True, если есть что попробовать ещё."""
-        text = message.lower()
+    def _adapt_to_rejection(self, message: str, sent: dict[str, Any]) -> bool:
+        """Сервер отверг параметр — убрать/заменить его. True, если есть что попробовать ещё.
+
+        `sent` — параметры отвергнутого запроса. Если другой поток уже приспособил клиент
+        (параметры теперь другие), просто повторяем с текущими: иначе поток «приспосабливал» бы
+        уже приспособленное — отбрасывал лишнее или сдавался."""
+        limit = sent.get("max_tokens", sent.get("max_completion_tokens", 0))
+        with self._lock:
+            if self._params(limit) != sent:
+                return True
+            return self._adapt_locked(message.lower())
+
+    def _adapt_locked(self, text: str) -> bool:
         if self._tokens_param == "max_tokens" and "max_tokens" in text:
             self._tokens_param = "max_completion_tokens"
             return True
@@ -99,7 +111,7 @@ class OpenAICompatibleClient:
                     model=self.model, messages=messages, **params
                 )
             except openai.BadRequestError as exc:
-                if self._adapt_to_rejection(str(exc)):
+                if self._adapt_to_rejection(str(exc), params):
                     continue
                 raise LLMError("bad_request", _scrub(str(exc), self._secret)) from exc
             except openai.APITimeoutError as exc:

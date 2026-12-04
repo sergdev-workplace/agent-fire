@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import argparse
-import dataclasses
 import shlex
 import time
 from collections.abc import Callable, Sequence
@@ -11,6 +10,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import TextIO
 
+from fire_permit.endpoints import EndpointError, model_label
 from fire_permit.eval import (
     CaseRun,
     EvalCase,
@@ -25,7 +25,6 @@ from fire_permit.eval import (
     summarize,
 )
 from fire_permit.journal import Journal, JournalError
-from fire_permit.llm import OpenAICompatibleClient
 from fire_permit.pipeline import Agent
 
 AgentFactory = Callable[[str | None], Agent]
@@ -39,19 +38,12 @@ FAILED_STAGES = {"llm", "internal_error"}
 
 
 def env_agent_factory(prompt_version: str) -> AgentFactory:
-    """Агент из окружения; другая модель — те же URL и ключ, другое `model`."""
-    base = Agent.from_env(prompt_version=prompt_version)
+    """Агент из окружения на каждую модель: `модель` — endpoint из LLM_*,
+    `модель@endpoint` — endpoint из config/endpoints.yaml со своим ключом."""
+    Agent.from_env(prompt_version=prompt_version)  # регламент и промпт — ошибка сразу
 
     def factory(model: str | None) -> Agent:
-        if base.settings is None or model is None or model == base.settings.model:
-            return base
-        settings = dataclasses.replace(base.settings, model=model)
-        return Agent(
-            regulation=base.regulation,
-            prompt=base.prompt,
-            client=OpenAICompatibleClient(settings),
-            settings=settings,
-        )
+        return Agent.from_env(prompt_version=prompt_version, model=model)
 
     return factory
 
@@ -94,7 +86,7 @@ def run_model(
             )
         )
     return ModelRun(
-        model=getattr(agent.client, "model", None) or "—",
+        model=model_label(getattr(agent.client, "model", None) or "—", agent.settings),
         runs=runs,
         wall_s=wall,
         run_id=journal.run_id,
@@ -134,13 +126,17 @@ def cmd_eval(
         load_env(args.env_file)
         try:
             factory = env_agent_factory(args.prompt)
-        except (RegulationError, PromptError, OSError) as exc:
+        except (RegulationError, PromptError, EndpointError, OSError) as exc:
             print(f"Ошибка конфигурации агента: {exc}", file=err)
             return EXIT_CONFIG
     models: list[str | None] = (
         [m.strip() for m in args.models.split(",")] if args.models else [None]
     )
-    agents = [factory(m) for m in models]
+    try:
+        agents = [factory(m) for m in models]
+    except EndpointError as exc:
+        print(f"Ошибка конфигурации агента: {exc}", file=err)
+        return EXIT_CONFIG
     for agent in agents:
         if agent.client is None:
             print(
@@ -153,6 +149,7 @@ def cmd_eval(
     runs: list[ModelRun] = []
     for agent in agents:
         model = getattr(agent.client, "model", "—")
+        label = model_label(model, agent.settings)
         try:
             journal = Journal.for_agent(args.journal, agent)
             journal.write_meta(agent)
@@ -160,7 +157,7 @@ def cmd_eval(
             print(f"Ошибка журнала: {exc}", file=err)
             return EXIT_JOURNAL
         reporter = Reporter(len(cases), err)
-        reporter.say(f"Модель {model}: {len(cases)} кейсов, журнал {journal.path}")
+        reporter.say(f"Модель {label}: {len(cases)} кейсов, журнал {journal.path}")
         run = run_model(agent, cases, journal, workers=args.workers, on_done=reporter.progress)
         run.price = prices.get(model)
         run.journal_dir = Path(args.journal).as_posix()

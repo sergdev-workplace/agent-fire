@@ -136,3 +136,47 @@ def test_empty_choices_give_empty_text() -> None:
 def test_null_content() -> None:
     c, _ = client(completion(text=None))
     assert c.complete([], max_tokens=10).text is None
+
+
+class StrictModelSDK:
+    """Как модели с рассуждениями у OpenAI: не принимают temperature=0 и max_tokens.
+    Первые запросы всех потоков уходят одновременно (барьер), до того как клиент
+    чему-то научился, — так в живом прогоне с --workers 6 и случилась гонка."""
+
+    def __init__(self, threads: int) -> None:
+        import threading
+
+        self.barrier = threading.Barrier(threads, timeout=5)
+        self.first = threading.local()
+        self.chat = self
+        self.completions = self
+
+    def create(self, **kwargs: Any) -> ChatCompletion:
+        if not getattr(self.first, "done", False):
+            self.first.done = True
+            self.barrier.wait()
+        if "max_tokens" in kwargs:
+            raise status_error(
+                openai.BadRequestError, 400, "Unsupported parameter: 'max_tokens' is not supported "
+                "with this model. Use 'max_completion_tokens' instead."
+            )  # fmt: skip
+        if kwargs.get("temperature") == 0:
+            raise status_error(
+                openai.BadRequestError, 400, "Unsupported value: 'temperature' does not support 0 "
+                "with this model. Only the default (1) value is supported."
+            )  # fmt: skip
+        return completion()
+
+
+def test_parallel_requests_adapt_without_giving_up() -> None:
+    from concurrent.futures import ThreadPoolExecutor
+
+    threads = 6
+    sdk = StrictModelSDK(threads)
+    c = OpenAICompatibleClient(SETTINGS, sdk_client=sdk)
+    with ThreadPoolExecutor(threads) as pool:
+        replies = list(pool.map(lambda _: c.complete([], max_tokens=10), range(threads)))
+    assert all(r.text == '{"a": 1}' for r in replies)
+    # отброшено только то, что сервер отверг: response_format остался
+    assert all(r.request_params.get("response_format") for r in replies)
+    assert all("max_completion_tokens" in r.request_params for r in replies)
