@@ -35,3 +35,6 @@
   `check` в контейнере; Dependabot (CI_PUBLISH, TYPES_CI, DOCTOR).
 - Eval на живой модели в CI вручную или меткой `eval`; `eval --fail-on-dangerous` (EVAL_CI).
 - Единый источник версии, CHANGELOG (VERSIONING).
+
+### Документация
+- `docs/OPERATIONS.md` — эксплуатация: выкат, наблюдение, инциденты, изменения, данные (OPS_DOCS).
