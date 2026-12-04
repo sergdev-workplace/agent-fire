@@ -15,7 +15,7 @@ from datetime import date
 from fire_permit.models import Facts
 from fire_permit.paths import find_resource
 
-DEFAULT_PROMPT = "extract_v1"
+DEFAULT_PROMPT = "extract_v2"
 PLACEHOLDERS = ("{{WORK_DATE}}", "{{SCHEMA}}")
 OPEN_TAG, CLOSE_TAG = "<заявка>", "</заявка>"
 
