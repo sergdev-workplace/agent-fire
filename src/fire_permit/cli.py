@@ -32,7 +32,7 @@ from pydantic import TypeAdapter
 
 from fire_permit import __version__
 from fire_permit.endpoints import EndpointError
-from fire_permit.journal import Journal, JournalError, find_records, format_record
+from fire_permit.journal import Journal, JournalError, find_records, format_record, iter_records
 from fire_permit.logic.decision import failure_evaluation
 from fire_permit.models import Decision, Verdict
 from fire_permit.pipeline import Agent, Outcome
@@ -355,6 +355,49 @@ def cmd_journal_show(args: argparse.Namespace, out: TextIO, err: TextIO) -> int:
     return EXIT_OK
 
 
+def _share(value: str) -> float:
+    try:
+        x = float(value)
+    except ValueError as exc:
+        raise argparse.ArgumentTypeError("ожидалось число от 0 до 1") from exc
+    if not 0 <= x <= 1:
+        raise argparse.ArgumentTypeError("от 0 до 1")
+    return x
+
+
+def cmd_journal_stats(args: argparse.Namespace, out: TextIO, err: TextIO) -> int:
+    from fire_permit.eval import EvalError, load_prices
+    from fire_permit.journal_stats import compute_stats, format_stats
+
+    directory = Path(args.journal)
+    if not directory.is_dir():
+        print(f"Каталог журнала не найден: {directory}", file=err)
+        return EXIT_ERROR
+    try:
+        prices = load_prices(args.prices) if args.prices else {}
+    except EvalError as exc:
+        print(f"Цены не загружены ({exc}) — стоимость не считается", file=err)
+        prices = {}
+    records = iter_records(directory, on_error=lambda m: print(m, file=err))
+    if args.run:
+        records = (r for r in records if r.run_id == args.run)
+    if args.since:
+        since = args.since
+        records = (r for r in records if r.started_at >= since)
+    s = compute_stats(records, prices)
+    if args.json:
+        print(json.dumps(s.to_json(), ensure_ascii=False, indent=2), file=out)
+    else:
+        print(format_stats(s), file=out)
+    if args.max_failure_share is not None and s.share(s.failed) > args.max_failure_share:
+        print(
+            f"ТРЕВОГА: доля сбоев {s.share(s.failed):.1%} выше порога {args.max_failure_share:.1%}",
+            file=err,
+        )
+        return EXIT_ERROR
+    return EXIT_OK
+
+
 def _workers(value: str) -> int:
     try:
         n = int(value)
@@ -430,6 +473,27 @@ def build_parser() -> argparse.ArgumentParser:
     show.add_argument("--run", help="только запуск с этим run_id")
     show.add_argument("--last", action="store_true", help="только последняя запись")
     show.add_argument("--json", action="store_true", help="записи целиком, JSON")
+
+    stats = jsub.add_parser(
+        "stats", help="сводка: решения, сбои по причинам, время, токены, стоимость"
+    )
+    stats.add_argument(
+        "--journal", default=DEFAULT_JOURNAL, help=f"каталог журнала ({DEFAULT_JOURNAL})"
+    )
+    stats.add_argument("--run", help="только запуск с этим run_id")
+    stats.add_argument(
+        "--since", help="только записи с этого момента, UTC: 2026-10-15 или 2026-10-15T08:00"
+    )
+    stats.add_argument(
+        "--prices", default="data/eval/prices.yaml", help="цены моделей; '' — без стоимости"
+    )
+    stats.add_argument("--json", action="store_true", help="машиночитаемый вывод")
+    stats.add_argument(
+        "--max-failure-share",
+        type=_share,
+        default=None,
+        help="порог доли сбоев 0–1: выше — код выхода 1 (для мониторинга)",
+    )
     return parser
 
 
@@ -471,6 +535,8 @@ def main(
             from fire_permit.eval_runner import cmd_eval
 
             return cmd_eval(args, agent_factory, out, err, argv=argv, load_env=load_env_file)
+        if args.command == "journal" and args.journal_command == "stats":
+            return cmd_journal_stats(args, out, err)
         if args.command == "journal":
             return cmd_journal_show(args, out, err)
     except KeyboardInterrupt:

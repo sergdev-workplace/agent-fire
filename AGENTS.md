@@ -84,6 +84,7 @@ python -m venv .venv
 | Линт / формат | `$PY -m ruff check .` · `$PY -m ruff format .` |
 | Запуск по файлу | `$PY -m fire_permit run --input data/input.json --output tmp/output.json --journal tmp/journal` |
 | Разбор заявки по журналу | `$PY -m fire_permit journal show <id> --journal tmp/journal` |
+| Сводка по журналу | `$PY -m fire_permit journal stats --journal tmp/journal` (`--json`, `--since`, `--run`, `--max-failure-share 0.1`) |
 | Eval | `$PY -m fire_permit eval` (сравнение: `--models a,b`; часть кейсов: `--only 8,E17`) |
 | Docker | `docker build -t fire-permit .` · `docker run --rm -v "$PWD/data":/data --env-file .env fire-permit` |
 | Тесты в контейнере | `docker run --rm --entrypoint ./run_tests.sh fire-permit` |
