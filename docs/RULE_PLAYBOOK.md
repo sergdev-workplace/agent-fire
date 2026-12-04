@@ -141,12 +141,16 @@ def check_confined_space(f: Facts, ctx: RuleContext) -> RuleResult:
 ## 5. Промпт — новая версия (2 мин)
 
 ```bash
-cp prompts/extract_v1.md prompts/extract_v2.md     # старые версии не правятся
+# от действующей версии (DEFAULT_PROMPT в src/fire_permit/prompts.py) — к следующей номеру;
+# на 2026-12-04 действующая — extract_v2, значит новая — extract_v3. Старые версии не правятся.
+cp prompts/extract_v2.md prompts/extract_v3.md
 ```
 
 В `extract_v2.md` — строка о новых полях в «Как заполнять» и поля в примере ответа (тест
 `test_prompt_example_is_valid_facts` проверяет пример схемой). В `src/fire_permit/prompts.py`:
-`DEFAULT_PROMPT = "extract_v2"`. Журнал пишет версию и sha256 итогового промпта.
+`DEFAULT_PROMPT = "extract_v3"`. Журнал пишет версию и sha256 итогового промпта.
+Ветки репетиций `scratch/*` отходят от старого `main` и сами создают `extract_v2.md` — как образец
+кода годятся, сливать их нельзя.
 
 ## 6. Тесты и eval (3 мин)
 
@@ -179,4 +183,5 @@ cp prompts/extract_v1.md prompts/extract_v2.md     # старые версии �
 | старый промпт правится на месте | нарушение AGENTS.md §2.10, журнал врёт | новая версия файла |
 | `{{SCHEMA}}` строится из `Facts` | новые поля видны и в `extract_v1` | всегда новая версия промпта; sha256 в журнале различает |
 | кейс eval без эталонных фактов | падает `test_every_edge_case_has_reference_facts` | строка в `FACTS` |
+| отрицательные числа (температура) | «−32», «-32», «минус 32» читаются как 32 (`_parse_all` знака не видит) | свой парсер со знаком и тест на каждую форму — до функции проверки |
 | слово страховки в тексте кейса не про то («наблюдающий снаружи», «на улице ветер») | падает `test_safety_net_agrees_with_reference_facts` | сузить слово или отрицание в окне |
