@@ -26,6 +26,8 @@ jobs:
       - run: docker run --rm --entrypoint ./run_tests.sh fire-permit
       - name: run_tests.sh с машины (сам собирает образ и запускает тесты в контейнере)
         run: ./run_tests.sh
+      - name: check в контейнере (ресурсы находятся, переменные читаются; без вызова модели)
+        run: docker run --rm -e LLM_BASE_URL=http://llm.invalid/v1 -e LLM_API_KEY=dummy -e LLM_MODEL=m fire-permit check --offline --journal /tmp/j
       - name: Контракт docker run (без ключа модели — все заявки ЭСКАЛИРОВАТЬ)
         run: |
           mkdir -p "$RUNNER_TEMP/data"

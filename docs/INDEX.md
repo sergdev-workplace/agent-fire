@@ -31,4 +31,5 @@
 | [docs/tasks/PLAYBOOK_FIX/](tasks/PLAYBOOK_FIX/) | Памятка нового пункта: следующая версия промпта extract_v3; минус в числах | RULE_PLAYBOOK, extract_v3, scratch, отрицательные числа, температура |
 | [docs/tasks/MATURITY_REVIEW/](tasks/MATURITY_REVIEW/) | Зрелость для передачи другой команде: измерения (mypy, покрытие, сложность, аудит), пробелы эксплуатации, план | эксплуатация, runbook, мониторинг, journal stats, doctor, mypy, Dependabot, версия, CHANGELOG, ПДн |
 | [docs/tasks/JOURNAL_STATS/](tasks/JOURNAL_STATS/) | Сводка по журналу для эксплуатации: сбои по причинам, порог тревоги | journal stats, мониторинг, доля сбоев, эскалации, p95, стоимость, --max-failure-share |
+| [docs/tasks/DOCTOR/](tasks/DOCTOR/) | Команда check: готовность окружения до первого пакета | check, doctor, пробная заявка, переменные, ключ, журнал, --offline |
 | [docs/tasks/README/](tasks/README/) | Итоговый README: разделы по ТЗ, проверка утверждений по коду | README, ограничения, 500 заявок, стоимость, инъекции, сбои |
