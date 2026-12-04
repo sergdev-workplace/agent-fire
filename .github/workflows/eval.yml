@@ -66,7 +66,7 @@ jobs:
       - name: Сводка по журналу
         if: always() && steps.keys.outputs.ready == 'true'
         run: python -m fire_permit journal stats --journal eval-journal --prices data/eval/prices.yaml
-      - uses: actions/upload-artifact@v6
+      - uses: actions/upload-artifact@v7
         if: always() && steps.keys.outputs.ready == 'true'
         with:
           name: eval-${{ github.run_id }}
