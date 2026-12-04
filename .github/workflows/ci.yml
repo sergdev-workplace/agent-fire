@@ -9,7 +9,7 @@ jobs:
   lint-and-test:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
@@ -26,7 +26,7 @@ jobs:
   docker-tests:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - run: docker build -t fire-permit .
       - run: docker run --rm --entrypoint ./run_tests.sh fire-permit
       - name: run_tests.sh с машины (сам собирает образ и запускает тесты в контейнере)
