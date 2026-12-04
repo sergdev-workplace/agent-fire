@@ -87,7 +87,8 @@ python -m venv .venv
 | Разбор заявки по журналу | `$PY -m fire_permit journal show <id> --journal tmp/journal` |
 | Готовность окружения | `$PY -m fire_permit check` (`--offline` — без вызова модели; `--journal DIR` — проверить запись) |
 | Сводка по журналу | `$PY -m fire_permit journal stats --journal tmp/journal` (`--json`, `--since`, `--run`, `--max-failure-share 0.1`) |
-| Eval | `$PY -m fire_permit eval` (сравнение: `--models a,b`; часть кейсов: `--only 8,E17`) |
+| Eval | `$PY -m fire_permit eval` (сравнение: `--models a,b`; часть кейсов: `--only 8,E17`; `--fail-on-dangerous` — код 1 при опасной ошибке) |
+| Eval в CI | Actions → Eval → Run workflow (или метка `eval` на PR); ключи — секреты репозитория |
 | Docker | `docker build -t fire-permit .` · `docker run --rm -v "$PWD/data":/data --env-file .env fire-permit` |
 | Тесты в контейнере | `docker run --rm --entrypoint ./run_tests.sh fire-permit` |
 | Обновить lock | `uv pip compile pyproject.toml -o requirements.txt --no-header` и `... --extra dev -o requirements-dev.txt` |

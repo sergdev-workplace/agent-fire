@@ -348,3 +348,12 @@ def test_eval_without_model_refuses(tmp_path: Path, monkeypatch: pytest.MonkeyPa
     argv = ["eval", "--cases", str(cases), "--report", str(tmp_path / "r.md"), "--env-file", ""]
     assert main(argv, out=io.StringIO(), err=err) == 2
     assert "без модели" in err.getvalue() and not (tmp_path / "r.md").exists()
+
+
+def test_fail_on_dangerous_only(tmp_path: Path) -> None:
+    """Для CI: красный только при опасной ошибке; иные расхождения — в отчёт, не в код выхода."""
+    only_wrong_7 = {**GOOD, TEXT_7: ANSWER_7_WRONG}  # эскалация вместо отказа — не опасно
+    code, _, _ = eval_cli(tmp_path, "--fail-on-dangerous", routes={"fake-model": only_wrong_7})
+    assert code == 0
+    code, _, err = eval_cli(tmp_path, "--fail-on-dangerous", routes={"fake-model": BAD})
+    assert code == 1 and "Опасные ошибки" in err
