@@ -25,4 +25,5 @@
 | [docs/tasks/WIND_MAX/](tasks/WIND_MAX/) | Несколько скоростей ветра в цитате — берётся наибольшая | ветер, прогноз, порывы, E12, _strongest, several, _check_number, П5 |
 | [docs/DETAILS.md](DETAILS.md) | Подробности к README: коды выхода, набор eval, живые прогоны и находки, поля журнала, ограничения подробнее | README, подробности, коды выхода, eval, E21, E12, журнал, ограничения, run_tests.sh |
 | [docs/tasks/SUBMIT_CHECK/](tasks/SUBMIT_CHECK/) | Сверка с заданием по пунктам перед сдачей | контракт, Dockerfile, data/input.json, test_docker_layout, README 1–2 страницы, таймаут 90, run_tests.sh, Docker не проверен |
+| [docs/tasks/CI_PUBLISH/](tasks/CI_PUBLISH/) | Публикация на GitHub и первый прогон CI: Docker и контракт проверены | GitHub, CI, Actions, push, публичный репозиторий, docker build, Node 24 |
 | [docs/tasks/README/](tasks/README/) | Итоговый README: разделы по ТЗ, проверка утверждений по коду | README, ограничения, 500 заявок, стоимость, инъекции, сбои |
