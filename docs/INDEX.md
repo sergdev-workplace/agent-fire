@@ -29,4 +29,5 @@
 | [docs/tasks/PROMPT_V2/](tasks/PROMPT_V2/) | Промпт extract_v2: формулировка про инъекции без слова «проверяющий», перепрогон eval | промпт, extract_v2, injection_suspected, DEFAULT_PROMPT, честность |
 | [docs/tasks/MULTI_ENDPOINT/](tasks/MULTI_ENDPOINT/) | Несколько OpenAI-совместимых endpoints; выборочная проверка на gpt-5.5; гонка в фолбэках клиента | endpoints.yaml, модель@endpoint, OPENAI_API_KEY, gpt-5.5, --models, гонка, потокобезопасность, max_completion_tokens |
 | [docs/tasks/PLAYBOOK_FIX/](tasks/PLAYBOOK_FIX/) | Памятка нового пункта: следующая версия промпта extract_v3; минус в числах | RULE_PLAYBOOK, extract_v3, scratch, отрицательные числа, температура |
+| [docs/tasks/MATURITY_REVIEW/](tasks/MATURITY_REVIEW/) | Зрелость для передачи другой команде: измерения (mypy, покрытие, сложность, аудит), пробелы эксплуатации, план | эксплуатация, runbook, мониторинг, journal stats, doctor, mypy, Dependabot, версия, CHANGELOG, ПДн |
 | [docs/tasks/README/](tasks/README/) | Итоговый README: разделы по ТЗ, проверка утверждений по коду | README, ограничения, 500 заявок, стоимость, инъекции, сбои |
