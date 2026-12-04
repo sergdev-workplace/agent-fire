@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "fire-permit-agent"
-version = "0.1.0"
+dynamic = ["version"]
 description = "Агент проверки заявок на огневые работы по регламенту (ДОПУСТИТЬ / ОТКАЗАТЬ / ЭСКАЛИРОВАТЬ)"
 readme = "README.md"
 requires-python = ">=3.12"
@@ -27,6 +27,9 @@ dev = [
 
 [project.scripts]
 fire-permit = "fire_permit.__main__:main"
+
+[tool.setuptools.dynamic]
+version = { attr = "fire_permit.__version__" }
 
 [tool.setuptools.packages.find]
 where = ["src"]
