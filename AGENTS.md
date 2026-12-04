@@ -82,6 +82,7 @@ python -m venv .venv
 | Тесты | `$PY -m pytest -q` (или `RUN_TESTS_LOCAL=1 ./run_tests.sh`; без переменной при наличии Docker скрипт гоняет тесты в контейнере) |
 | Тесты с живой моделью | `$PY -m pytest -m llm` |
 | Линт / формат | `$PY -m ruff check .` · `$PY -m ruff format .` |
+| Типы | `$PY -m mypy` (строгий режим для `src/`, настройки — `pyproject.toml`) |
 | Запуск по файлу | `$PY -m fire_permit run --input data/input.json --output tmp/output.json --journal tmp/journal` |
 | Разбор заявки по журналу | `$PY -m fire_permit journal show <id> --journal tmp/journal` |
 | Готовность окружения | `$PY -m fire_permit check` (`--offline` — без вызова модели; `--journal DIR` — проверить запись) |
@@ -110,7 +111,7 @@ docs/                    INDEX, ROADMAP, tasks/<ЗАДАНИЕ>/
 
 ### Стиль кода
 
-- Типы везде; модели данных — pydantic v2; `ruff check` и `ruff format` без замечаний.
+- Типы везде (`mypy --strict` для `src/` в CI); модели данных — pydantic v2; `ruff check` и `ruff format` без замечаний.
 - Идентификаторы и код — по-английски; документация, объяснения решений, сообщения
   пользователю — по-русски. Номера пунктов — `П1`…`П7` (кириллица), как в регламенте.
 - Функции в `logic/` — детерминированные и чистые: дата работ и пороги передаются

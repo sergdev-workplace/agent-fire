@@ -309,7 +309,8 @@ def load_meta(directory: Path | str, run_id: str) -> dict[str, Any] | None:
     path = Path(directory) / f"run-{run_id}.meta.json"
     if not path.is_file():
         return None
-    return json.loads(path.read_text(encoding="utf-8"))
+    data: dict[str, Any] = json.loads(path.read_text(encoding="utf-8"))
+    return data
 
 
 _STATUS = {

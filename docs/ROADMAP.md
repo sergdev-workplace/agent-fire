@@ -172,7 +172,7 @@
 | 20 | `OPS_DOCS` | `docs/OPERATIONS.md`: выкат, сигналы, инциденты, изменения, хранение журнала с ФИО (P1) | предложено |
 | 21 | `JOURNAL_STATS` ✔ | `journal stats`: решения, сбои по причинам, p50/p95, токены, стоимость, `--json`, порог тревоги `--max-failure-share` (P1) |
 | 22 | `DOCTOR` ✔ | `check`: регламент, промпт, переменные, запись журнала, пробная заявка через весь конвейер; код выхода; шаг в CI (P1) |
-| 23 | `TYPES_CI` | 11 ошибок mypy, mypy и pip-audit в CI, Dependabot (P2) | предложено |
+| 23 | `TYPES_CI` ✔ | 11 ошибок mypy исправлены, `mypy --strict` для `src/` и `pip-audit` в CI, Dependabot (pip, docker, actions) (P2) |
 | 24 | `VERSIONING` | один источник версии, CHANGELOG, тег релиза (P2) | предложено |
 | 25 | `EVAL_CI` | ручной workflow eval с ключом из секретов, `--strict`, артефакты (P2) | предложено |
 

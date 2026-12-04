@@ -469,8 +469,8 @@ def render_report(
     out.append("")
     out.append("| Кейс | Группа | Ожидается | Зачем |")
     out.append("|---|---|---|---|")
-    for c in cases:
-        exp = _verdict(c.expected.decision, c.expected.rules)
-        out.append(f"| {c.id} | {c.group} | {exp} | {_cell(c.why)} |")
+    for case in cases:
+        verdict = _verdict(case.expected.decision, case.expected.rules)
+        out.append(f"| {case.id} | {case.group} | {verdict} | {_cell(case.why)} |")
     out.append("")
     return "\n".join(out)

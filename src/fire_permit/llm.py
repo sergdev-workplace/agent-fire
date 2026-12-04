@@ -13,9 +13,10 @@ import re
 import threading
 import time
 from dataclasses import dataclass, field
-from typing import Any, Protocol
+from typing import Any, Protocol, cast
 
 import openai
+from openai.types.chat import ChatCompletionMessageParam
 
 from fire_permit.settings import Settings
 
@@ -108,7 +109,9 @@ class OpenAICompatibleClient:
             started = time.perf_counter()
             try:
                 response = self._client.chat.completions.create(
-                    model=self.model, messages=messages, **params
+                    model=self.model,
+                    messages=cast(list[ChatCompletionMessageParam], messages),
+                    **params,
                 )
             except openai.BadRequestError as exc:
                 if self._adapt_to_rejection(str(exc), params):
