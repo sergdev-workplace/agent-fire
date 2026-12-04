@@ -365,6 +365,17 @@ def _share(value: str) -> float:
     return x
 
 
+def cmd_check(args: argparse.Namespace, out: TextIO) -> int:
+    from fire_permit.doctor import format_checks, run_checks
+
+    load_env_file(args.env_file)
+    results = run_checks(
+        model=args.model, prompt_version=args.prompt, journal=args.journal, offline=args.offline
+    )
+    print(format_checks(results), file=out)
+    return EXIT_OK if all(r.ok for r in results) else EXIT_ERROR
+
+
 def cmd_journal_stats(args: argparse.Namespace, out: TextIO, err: TextIO) -> int:
     from fire_permit.eval import EvalError, load_prices
     from fire_permit.journal_stats import compute_stats, format_stats
@@ -463,6 +474,19 @@ def build_parser() -> argparse.ArgumentParser:
     ev.add_argument("--env-file", default=".env", help="файл с LLM_*; '' — не читать")
     ev.add_argument("--strict", action="store_true", help="код 1, если агент ошибся хоть раз")
 
+    check = sub.add_parser(
+        "check", help="готово ли окружение: регламент, промпт, переменные, журнал, вызов модели"
+    )
+    check.add_argument(
+        "--model", default=None, help="модель вместо LLM_MODEL (можно «модель@endpoint»)"
+    )
+    check.add_argument(
+        "--prompt", default=DEFAULT_PROMPT, help=f"версия промпта ({DEFAULT_PROMPT})"
+    )
+    check.add_argument("--journal", default=None, help="проверить запись в этот каталог журнала")
+    check.add_argument("--offline", action="store_true", help="без вызова модели")
+    check.add_argument("--env-file", default=".env", help="файл с LLM_*; '' — не читать")
+
     journal = sub.add_parser("journal", help="журнал решений")
     jsub = journal.add_subparsers(dest="journal_command", metavar="КОМАНДА", required=True)
     show = jsub.add_parser("show", help="сводка по заявке для разбора спорного случая")
@@ -535,6 +559,8 @@ def main(
             from fire_permit.eval_runner import cmd_eval
 
             return cmd_eval(args, agent_factory, out, err, argv=argv, load_env=load_env_file)
+        if args.command == "check":
+            return cmd_check(args, out)
         if args.command == "journal" and args.journal_command == "stats":
             return cmd_journal_stats(args, out, err)
         if args.command == "journal":

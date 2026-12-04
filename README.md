@@ -19,7 +19,7 @@ docker run --rm -v "$PWD/data":/data --env-file .env fire-permit   # /data/input
 docker run --rm --entrypoint ./run_tests.sh fire-permit           # тесты в контейнере; ./run_tests.sh на машине с Docker — то же
 ```
 
-Сравнение моделей — `eval --models a,b`, отдельные кейсы — `eval --only 8,E17`. Модель на другом OpenAI-совместимом endpoint — `модель@имя` (`--models ds/deepseek-v4-flash,gpt-5.5@openai`, `run --model …` или прямо в `LLM_MODEL`): адрес и имя переменной с ключом — в [`config/endpoints.yaml`](config/endpoints.yaml), ключ — только в окружении. Коды выхода — в [docs/DETAILS.md](docs/DETAILS.md).
+Перед первым запуском — `python -m fire_permit check` (в Docker: `docker run --rm --env-file .env fire-permit check`): регламент, промпт, переменные и один пробный вызов модели; сводка по журналу — `journal stats`. Сравнение моделей — `eval --models a,b`, отдельные кейсы — `eval --only 8,E17`. Модель на другом OpenAI-совместимом endpoint — `модель@имя` (`--models ds/deepseek-v4-flash,gpt-5.5@openai`, `run --model …` или прямо в `LLM_MODEL`): адрес и имя переменной с ключом — в [`config/endpoints.yaml`](config/endpoints.yaml), ключ — только в окружении. Коды выхода — в [docs/DETAILS.md](docs/DETAILS.md).
 
 ## Как устроен и почему
 
