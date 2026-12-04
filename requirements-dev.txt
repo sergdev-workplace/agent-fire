@@ -54,7 +54,7 @@ mypy-extensions==1.2.0
     # via
     #   librt
     #   mypy
-openai==2.54.0
+openai==3.61.0
     # via
     #   -c requirements.txt
     #   fire-permit-agent (pyproject.toml)
