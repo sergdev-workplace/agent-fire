@@ -6,19 +6,21 @@
 
 from __future__ import annotations
 
+import os
 import time
 import traceback
 from dataclasses import dataclass, field
 from datetime import UTC, date, datetime
 from typing import Any
 
+from fire_permit.endpoints import settings_for
 from fire_permit.extraction import Extraction, extract_facts
 from fire_permit.llm import LLMClient, OpenAICompatibleClient
 from fire_permit.logic.decision import evaluate, failure_evaluation
 from fire_permit.models import Decision, Evaluation, Regulation
 from fire_permit.prompts import DEFAULT_PROMPT, Prompt, load_prompt, sha256
 from fire_permit.regulation import load_regulation
-from fire_permit.settings import Settings, SettingsError
+from fire_permit.settings import Settings, SettingsError, read_env_value
 
 
 @dataclass
@@ -62,13 +64,17 @@ class Agent:
         self.max_output_tokens = settings.max_output_tokens if settings else 4000
 
     @classmethod
-    def from_env(cls, *, prompt_version: str = DEFAULT_PROMPT) -> Agent:
+    def from_env(cls, *, prompt_version: str = DEFAULT_PROMPT, model: str | None = None) -> Agent:
         """Регламент и промпт обязательны (ошибка — сразу). Без настроек модели агент
-        работает, но каждую заявку эскалирует с причиной."""
+        работает, но каждую заявку эскалирует с причиной.
+
+        `model` — вместо `LLM_MODEL`; `модель@endpoint` — другой OpenAI-совместимый endpoint
+        из `config/endpoints.yaml` (тоже работает и в самом `LLM_MODEL`)."""
         regulation = load_regulation()
         prompt = load_prompt(prompt_version)
+        spec = model or read_env_value(os.environ, "LLM_MODEL")
         try:
-            settings = Settings.from_env()
+            settings = settings_for(spec) if spec else Settings.from_env()
         except SettingsError as exc:
             return cls(regulation=regulation, prompt=prompt, client=None, client_error=str(exc))
         return cls(

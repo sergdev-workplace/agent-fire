@@ -27,4 +27,5 @@
 | [docs/tasks/SUBMIT_CHECK/](tasks/SUBMIT_CHECK/) | Сверка с заданием по пунктам перед сдачей | контракт, Dockerfile, data/input.json, test_docker_layout, README 1–2 страницы, таймаут 90, run_tests.sh, Docker не проверен |
 | [docs/tasks/CI_PUBLISH/](tasks/CI_PUBLISH/) | Публикация на GitHub и первый прогон CI: Docker и контракт проверены | GitHub, CI, Actions, push, публичный репозиторий, docker build, Node 24 |
 | [docs/tasks/PROMPT_V2/](tasks/PROMPT_V2/) | Промпт extract_v2: формулировка про инъекции без слова «проверяющий», перепрогон eval | промпт, extract_v2, injection_suspected, DEFAULT_PROMPT, честность |
+| [docs/tasks/MULTI_ENDPOINT/](tasks/MULTI_ENDPOINT/) | Несколько OpenAI-совместимых endpoints; выборочная проверка на gpt-5.5; гонка в фолбэках клиента | endpoints.yaml, модель@endpoint, OPENAI_API_KEY, gpt-5.5, --models, гонка, потокобезопасность, max_completion_tokens |
 | [docs/tasks/README/](tasks/README/) | Итоговый README: разделы по ТЗ, проверка утверждений по коду | README, ограничения, 500 заявок, стоимость, инъекции, сбои |

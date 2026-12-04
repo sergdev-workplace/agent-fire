@@ -31,6 +31,7 @@ from dotenv import find_dotenv, load_dotenv
 from pydantic import TypeAdapter
 
 from fire_permit import __version__
+from fire_permit.endpoints import EndpointError
 from fire_permit.journal import Journal, JournalError, find_records, format_record
 from fire_permit.logic.decision import failure_evaluation
 from fire_permit.models import Decision, Verdict
@@ -294,8 +295,8 @@ def cmd_run(args: argparse.Namespace, agent: Agent | None, err: TextIO) -> int:
     if agent is None:
         load_env_file(args.env_file)
         try:
-            agent = Agent.from_env(prompt_version=args.prompt)
-        except (RegulationError, PromptError, OSError) as exc:
+            agent = Agent.from_env(prompt_version=args.prompt, model=args.model)
+        except (RegulationError, PromptError, EndpointError, OSError) as exc:
             print(f"Ошибка конфигурации агента: {exc}", file=err)
             return EXIT_BAD_INPUT
     if agent.client is None:
@@ -386,6 +387,11 @@ def build_parser() -> argparse.ArgumentParser:
     )
     run.add_argument("--prompt", default=DEFAULT_PROMPT, help=f"версия промпта ({DEFAULT_PROMPT})")
     run.add_argument(
+        "--model",
+        default=None,
+        help="модель вместо LLM_MODEL; «модель@endpoint» — endpoint из config/endpoints.yaml",
+    )
+    run.add_argument(
         "--env-file",
         default=".env",
         help="файл с LLM_* для локального запуска; переменные окружения главнее; '' — не читать",
@@ -398,7 +404,8 @@ def build_parser() -> argparse.ArgumentParser:
     ev.add_argument(
         "--models",
         default=None,
-        help="модели через запятую (тот же LLM_BASE_URL и ключ); по умолчанию LLM_MODEL",
+        help="модели через запятую; «модель@endpoint» — endpoint из config/endpoints.yaml "
+        "со своим ключом; без @ — LLM_BASE_URL и LLM_API_KEY; по умолчанию LLM_MODEL",
     )
     ev.add_argument("--report", default="eval_report.md", help="отчёт Markdown; '' — не писать")
     ev.add_argument("--journal", default="tmp/eval-journal", help="каталог журнала прогона")

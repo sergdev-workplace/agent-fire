@@ -1,0 +1,13 @@
+# Дополнительные OpenAI-совместимые endpoints. Модель на нужном endpoint: «модель@имя»,
+# например `--models ds/deepseek-v4-flash,gpt-5.5@openai` или `LLM_MODEL=gpt-5.5@openai`.
+# Без «@имя» — основной endpoint: LLM_BASE_URL и LLM_API_KEY (контракт запуска).
+#
+# Здесь только адрес и ИМЯ переменной окружения с ключом; самих ключей в файле нет.
+# Остальные настройки (таймаут, повторы, лимит токенов) — общие, из LLM_* (см. .env.example).
+endpoints:
+  openai:
+    base_url: https://api.openai.com/v1
+    api_key_env: OPENAI_API_KEY
+  openrouter:
+    base_url: https://openrouter.ai/api/v1
+    api_key_env: OPENROUTER_API_KEY

@@ -30,3 +30,10 @@ models:
     currency: USD
     source: https://api-docs.deepseek.com/quick_start/pricing
     checked: 2026-12-03
+  # OpenAI API, стандартный тариф, контекст до 272K, вход без кеша. Запуск: `gpt-5.5@openai`.
+  gpt-5.5:
+    input_per_1m: 5.00
+    output_per_1m: 30.00
+    currency: USD
+    source: https://developers.openai.com/api/docs/pricing
+    checked: 2026-12-04
