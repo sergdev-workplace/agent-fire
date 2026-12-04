@@ -11,7 +11,7 @@ WORKDIR /app
 COPY requirements.txt requirements-dev.txt ./
 RUN pip install -r requirements-dev.txt
 
-COPY Dockerfile pyproject.toml README.md run_tests.sh ./
+COPY Dockerfile pyproject.toml README.md CHANGELOG.md run_tests.sh ./
 COPY src ./src
 COPY tests ./tests
 COPY config ./config

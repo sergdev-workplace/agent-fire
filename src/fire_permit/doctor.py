@@ -15,6 +15,7 @@ from dataclasses import dataclass
 from datetime import date
 from pathlib import Path
 
+from fire_permit import __version__
 from fire_permit.endpoints import EndpointError, model_label, settings_for
 from fire_permit.journal import scrub_url
 from fire_permit.llm import LLMClient, OpenAICompatibleClient
@@ -156,7 +157,8 @@ _MARK = {"ok": "✓", "fail": "✗", "skip": "–"}
 
 
 def format_checks(results: list[CheckResult]) -> str:
-    lines = [f"{_MARK[r.status]} {r.name}: {r.detail}" for r in results]
+    lines = [f"Агент {__version__}"]
+    lines += [f"{_MARK[r.status]} {r.name}: {r.detail}" for r in results]
     failed = [r.name for r in results if not r.ok]
     lines.append("")
     lines.append("Готово к работе." if not failed else "Не готово: " + ", ".join(failed) + ".")

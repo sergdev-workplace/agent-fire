@@ -33,4 +33,6 @@
 | [docs/tasks/JOURNAL_STATS/](tasks/JOURNAL_STATS/) | Сводка по журналу для эксплуатации: сбои по причинам, порог тревоги | journal stats, мониторинг, доля сбоев, эскалации, p95, стоимость, --max-failure-share |
 | [docs/tasks/DOCTOR/](tasks/DOCTOR/) | Команда check: готовность окружения до первого пакета | check, doctor, пробная заявка, переменные, ключ, журнал, --offline |
 | [docs/tasks/TYPES_CI/](tasks/TYPES_CI/) | Строгая проверка типов и аудит зависимостей в CI, Dependabot | mypy, strict, pip-audit, Dependabot, CI, типы |
+| [CHANGELOG.md](../CHANGELOG.md) | История версий агента и правила SemVer для контракта | версия, CHANGELOG, SemVer, выпуск, app_version |
+| [docs/tasks/VERSIONING/](tasks/VERSIONING/) | Единый источник версии и CHANGELOG | __version__, dynamic version, CHANGELOG, 1.0.0 |
 | [docs/tasks/README/](tasks/README/) | Итоговый README: разделы по ТЗ, проверка утверждений по коду | README, ограничения, 500 заявок, стоимость, инъекции, сбои |

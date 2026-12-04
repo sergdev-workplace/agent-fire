@@ -173,7 +173,7 @@
 | 21 | `JOURNAL_STATS` ✔ | `journal stats`: решения, сбои по причинам, p50/p95, токены, стоимость, `--json`, порог тревоги `--max-failure-share` (P1) |
 | 22 | `DOCTOR` ✔ | `check`: регламент, промпт, переменные, запись журнала, пробная заявка через весь конвейер; код выхода; шаг в CI (P1) |
 | 23 | `TYPES_CI` ✔ | 11 ошибок mypy исправлены, `mypy --strict` для `src/` и `pip-audit` в CI, Dependabot (pip, docker, actions) (P2) |
-| 24 | `VERSIONING` | один источник версии, CHANGELOG, тег релиза (P2) | предложено |
+| 24 | `VERSIONING` ✔ | версия 1.0.0 из одного места (`__init__.py` → pyproject, журнал, `--version`, `check`), CHANGELOG, тест согласованности (P2) |
 | 25 | `EVAL_CI` | ручной workflow eval с ключом из секретов, `--strict`, артефакты (P2) | предложено |
 
 ## 4. Риски и как снимаем
