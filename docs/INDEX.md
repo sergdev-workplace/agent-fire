@@ -35,4 +35,5 @@
 | [docs/tasks/TYPES_CI/](tasks/TYPES_CI/) | Строгая проверка типов и аудит зависимостей в CI, Dependabot | mypy, strict, pip-audit, Dependabot, CI, типы |
 | [CHANGELOG.md](../CHANGELOG.md) | История версий агента и правила SemVer для контракта | версия, CHANGELOG, SemVer, выпуск, app_version |
 | [docs/tasks/VERSIONING/](tasks/VERSIONING/) | Единый источник версии и CHANGELOG | __version__, dynamic version, CHANGELOG, 1.0.0 |
+| [docs/tasks/EVAL_CI/](tasks/EVAL_CI/) | Eval на живой модели в GitHub Actions как ворота перед сменой модели/промпта | eval.yml, workflow_dispatch, секреты, --fail-on-dangerous, артефакты |
 | [docs/tasks/README/](tasks/README/) | Итоговый README: разделы по ТЗ, проверка утверждений по коду | README, ограничения, 500 заявок, стоимость, инъекции, сбои |

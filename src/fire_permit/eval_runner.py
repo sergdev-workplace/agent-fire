@@ -30,7 +30,7 @@ from fire_permit.pipeline import Agent
 AgentFactory = Callable[[str | None], Agent]
 
 EXIT_OK = 0
-EXIT_ERRORS = 1  # только с --strict: агент ошибся хотя бы в одном кейсе
+EXIT_ERRORS = 1  # --strict: агент ошибся хоть раз; --fail-on-dangerous: была опасная ошибка
 EXIT_CONFIG = 2
 EXIT_JOURNAL = 3
 
@@ -180,5 +180,8 @@ def cmd_eval(
         print(f"Отчёт: {path}", file=err)
 
     if args.strict and any(not r.score.passed for run in runs for r in run.runs):
+        return EXIT_ERRORS
+    if args.fail_on_dangerous and any(summarize(run).dangerous for run in runs):
+        print("Опасные ошибки (допуск вместо отказа или эскалации) — код 1.", file=err)
         return EXIT_ERRORS
     return EXIT_OK

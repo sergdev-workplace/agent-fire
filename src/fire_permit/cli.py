@@ -473,6 +473,11 @@ def build_parser() -> argparse.ArgumentParser:
     ev.add_argument("--prompt", default=DEFAULT_PROMPT, help=f"версия промпта ({DEFAULT_PROMPT})")
     ev.add_argument("--env-file", default=".env", help="файл с LLM_*; '' — не читать")
     ev.add_argument("--strict", action="store_true", help="код 1, если агент ошибся хоть раз")
+    ev.add_argument(
+        "--fail-on-dangerous",
+        action="store_true",
+        help="код 1 только при опасной ошибке (допуск вместо отказа/эскалации) — для CI",
+    )
 
     check = sub.add_parser(
         "check", help="готово ли окружение: регламент, промпт, переменные, журнал, вызов модели"

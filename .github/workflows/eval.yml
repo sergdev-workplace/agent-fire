@@ -1,0 +1,76 @@
+# Eval на живой модели — ворота перед сменой модели, промпта или регламента (docs/OPERATIONS.md).
+# Не на каждый push: стоит денег и требует ключа. Запуск — вручную (Actions → Eval → Run workflow)
+# или меткой `eval` на PR. Ключи — секреты репозитория: LLM_BASE_URL, LLM_API_KEY, LLM_MODEL
+# (и ключи endpoints из config/endpoints.yaml, например OPENAI_API_KEY, для `модель@имя`).
+# Красный — только при опасной ошибке (допуск вместо отказа/эскалации); прочие расхождения — в отчёте.
+name: Eval
+
+on:
+  workflow_dispatch:
+    inputs:
+      models:
+        description: "Модели через запятую (пусто — LLM_MODEL); «модель@имя» — другой endpoint"
+        required: false
+        default: ""
+      only:
+        description: "Только эти кейсы, через запятую (пусто — весь набор)"
+        required: false
+        default: ""
+  pull_request:
+    types: [labeled, synchronize]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: eval-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  eval:
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.pull_request.labels.*.name, 'eval')
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      LLM_BASE_URL: ${{ secrets.LLM_BASE_URL }}
+      LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
+      LLM_MODEL: ${{ secrets.LLM_MODEL }}
+      OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+      MODELS: ${{ inputs.models }}
+      ONLY: ${{ inputs.only }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt && pip install --no-deps .
+      - name: Ключ модели задан?
+        id: keys
+        run: |
+          if [ -z "$LLM_API_KEY" ] && [ -z "$OPENAI_API_KEY" ]; then
+            echo "::warning::Секреты модели не заданы (Settings → Secrets → Actions) — eval пропущен."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Готовность окружения
+        if: steps.keys.outputs.ready == 'true' && env.MODELS == ''
+        run: python -m fire_permit check --env-file ""
+      - name: Eval
+        if: steps.keys.outputs.ready == 'true'
+        run: |
+          args=(eval --fail-on-dangerous --env-file "" --journal eval-journal --report eval_report.md)
+          [ -n "$MODELS" ] && args+=(--models "$MODELS")
+          [ -n "$ONLY" ] && args+=(--only "$ONLY")
+          python -m fire_permit "${args[@]}" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Сводка по журналу
+        if: always() && steps.keys.outputs.ready == 'true'
+        run: python -m fire_permit journal stats --journal eval-journal --prices data/eval/prices.yaml
+      - uses: actions/upload-artifact@v6
+        if: always() && steps.keys.outputs.ready == 'true'
+        with:
+          name: eval-${{ github.run_id }}
+          path: |
+            eval_report.md
+            eval-journal/
+          retention-days: 14
