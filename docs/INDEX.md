@@ -32,4 +32,5 @@
 | [docs/tasks/MATURITY_REVIEW/](tasks/MATURITY_REVIEW/) | Зрелость для передачи другой команде: измерения (mypy, покрытие, сложность, аудит), пробелы эксплуатации, план | эксплуатация, runbook, мониторинг, journal stats, doctor, mypy, Dependabot, версия, CHANGELOG, ПДн |
 | [docs/tasks/JOURNAL_STATS/](tasks/JOURNAL_STATS/) | Сводка по журналу для эксплуатации: сбои по причинам, порог тревоги | journal stats, мониторинг, доля сбоев, эскалации, p95, стоимость, --max-failure-share |
 | [docs/tasks/DOCTOR/](tasks/DOCTOR/) | Команда check: готовность окружения до первого пакета | check, doctor, пробная заявка, переменные, ключ, журнал, --offline |
+| [docs/tasks/TYPES_CI/](tasks/TYPES_CI/) | Строгая проверка типов и аудит зависимостей в CI, Dependabot | mypy, strict, pip-audit, Dependabot, CI, типы |
 | [docs/tasks/README/](tasks/README/) | Итоговый README: разделы по ТЗ, проверка утверждений по коду | README, ограничения, 500 заявок, стоимость, инъекции, сбои |

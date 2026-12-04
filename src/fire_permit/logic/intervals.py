@@ -8,14 +8,15 @@
 
 from __future__ import annotations
 
-from typing import Protocol
+from typing import Any, Protocol
 
 from fire_permit.models import Tri
 
 
 class _Comparable(Protocol):
-    def __lt__(self, other: object, /) -> bool: ...
-    def __le__(self, other: object, /) -> bool: ...
+    # `Any`, а не `object`: у float и date аргумент сравнения — свой тип, а не любой объект.
+    def __lt__(self, other: Any, /) -> bool: ...
+    def __le__(self, other: Any, /) -> bool: ...
 
 
 def _tri(all_true: bool, none_true: bool) -> Tri:
