@@ -24,7 +24,7 @@ idna==3.20
     #   httpx
 jiter==0.19.0
     # via openai
-openai==2.54.0
+openai==3.66.0
     # via fire-permit-agent (pyproject.toml)
 pydantic==2.14.4
     # via
