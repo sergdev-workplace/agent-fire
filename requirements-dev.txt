@@ -89,7 +89,7 @@ pyyaml==6.0.4
     # via
     #   -c requirements.txt
     #   fire-permit-agent (pyproject.toml)
-ruff==0.17.6
+ruff==0.17.8
     # via fire-permit-agent (pyproject.toml)
 sniffio==1.3.1
     # via
