@@ -9,7 +9,7 @@ description = "Агент проверки заявок на огневые ра
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
-    "openai>=1.50,<3",
+    "openai>=1.50,<4",
     "pydantic>=2.7,<3",
     "pyyaml>=6.0",
     "python-dateutil>=2.9",
